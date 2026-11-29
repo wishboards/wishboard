@@ -25,8 +25,11 @@ Offline wish board for conventions, built to run on a Raspberry Pi or similar lo
 
 ## Project structure
 
-- `src/server/` — backend API and static file serving
-- `src/client/` — React app for kiosk, search, admin and display
+- `src/server/` — backend Express API, matchmaking, AI worker, and static file serving
+- `src/client/` — React + TypeScript app for kiosk, search, admin, and display
+- `src/cli/` — unified deployment, database, and administration CLI (`wishboard`)
+- `profiles/` — event profile taxonomies, matching rules, themes, and SVG sticker assets
+- `docs/` — Astro Starlight documentation site (separate npm project)
 - `data/` — local libSQL/SQLite file + uploaded images (bare install / kiosk bind mount)
 
 ## Getting started
@@ -67,14 +70,21 @@ See the [**AWS Deployment Guide**](aws-serverless/deploy-instructions.md) for st
 
 ## Development
 
-- `npm run dev` — start Vite development server for the client and the Express backend concurrently with hot-reloading
-- `npm run build` — produce production assets in `dist/`
+- `npm run dev` — start Vite development server for the client and the Express backend concurrently with hot-reloading (runs `predev` to prepare profile assets)
+- `npm run build` — produce production assets in `dist/` (runs `prebuild` to prepare profile assets and download offline fallback fonts)
+- `npm run build:cli` — bundle the CLI into `dist/wishboard.js`
 - `npm start` — build and launch the Express server
-- `npm test` — run the test suite
-- `npm run test:coverage` — run tests with coverage reporting
+- `npm run storybook` — launch the Storybook UI component catalog at `http://localhost:6006` (`npm run build:storybook` to build `storybook-static/`)
+- `npm run api:spec` — regenerate `api/openapi.json` from Zod route schemas (`npm run api:spec:check` to verify no spec drift)
+- `npm run api:types` — regenerate TypeScript client API types in `src/client/src/api/schema.d.ts`
+- `npm run analyze:taxonomy` — run the static profile taxonomy analyzer (`scripts/analyze-taxonomy.js`)
+- `npm test` — run the unit & integration test suite (`npm run test:watch` for watch mode, `npm run test:coverage` for coverage reporting)
+- `npm run test:integration` — run the dedicated integration test suite
+- `npm run test:e2e` — run Playwright end-to-end tests (`npm run test:e2e:ui` for interactive UI mode)
 - `npm run lint` — lint the codebase with ESLint (`npm run lint:fix` to auto-fix)
 - `npm run type-check` — type-check the app source with the TypeScript compiler
 - `npm run format` — format the codebase with Prettier (`npm run format:check` to verify only)
+- `npm --prefix docs run build` — build the Astro Starlight documentation site (`npm --prefix docs run dev` for local preview)
 
 ### Code quality & git hooks
 
@@ -91,12 +101,15 @@ Wishboard features a comprehensive, searchable documentation site powered by Ast
 
 The documentation includes:
 
-- **Deployment Guides** - Instructions for local kiosks and AWS Serverless.
-- **Matching Rules** - Deep dive into the identity matchmaking engine.
-- **Event Profiles** - Guide for managing multiple event configurations.
-- **Architecture & Design** - Technical decisions (ADRs) and design documents.
-- **Optional AI & Semantic Search** - Guide for local/cloud AI assistance and review flows.
-- **Forking Guide** - Setup instructions for bootstrapping CI pipelines on a fork.
+- **Deployment Guides** — [Local Kiosk Deployment](docs/src/content/docs/deployment-guide.md) and [AWS Serverless Deployment](docs/src/content/docs/serverless-deployment.md).
+- **Hardware & Kiosk Validation Matrix** — [Physical hardware and companion mobile UX checklist](docs/src/content/docs/hardware-validation-matrix.md).
+- **Event Profiles** — [Managing event profiles, themes, and declarative SVG stickers](docs/src/content/docs/event-profiles.md).
+- **Matching Rules** — [Identity matchmaking engine and `validateRuleset` graph validation](docs/src/content/docs/matching-rules.md).
+- **Optional AI, Semantic Search & Taxonomy Governance** — [Local/cloud AI assistance, review flows, and Governance Queue](docs/src/content/docs/ai-features.md).
+- **UI Component Catalog (Storybook)** — [Component catalog guide](docs/src/content/docs/component-catalog.md) (published live at `/storybook/`).
+- **Mutation Testing** — [Stryker mutation testing guide](docs/src/content/docs/mutation-testing.md) (nightly report published at `/mutation/`).
+- **Forking & Bootstrapping Guide** — [Setting up CI/CD, AWS OIDC, and Turso on a fork](docs/src/content/docs/forking-guide.md).
+- **Architecture & Design** — Technical decisions in `docs/src/content/docs/adr/` and design documents in `docs/src/content/docs/design/`.
 
 The raw Markdown source files for the documentation are located in `docs/src/content/docs/`.
 
@@ -123,13 +136,16 @@ Wishboard uses `release-please` and GitHub Actions to automatically manage seman
 ## Administration & Monitoring
 
 - **Admin Account**: An admin account is created automatically on first run. Default credentials can be customized via `WISHBOARD_ADMIN_USERNAME` and `WISHBOARD_ADMIN_SECRET` environment variables.
-- **Log Viewer**: Application logs and web requests are recorded to rotating files in `data/logs`. Admins can view a live-tailing log feed directly within the Admin Dashboard (serving from AWS CloudWatch Logs in serverless mode).
-- **Live Metrics Dashboard**: Real-time performance dashboards built natively with Recharts. Depending on deployment mode, admins see either in-process local metrics (CPU, heap usage, RSS memory, OS load average, HTTP request rates, and response latencies) or live CloudWatch metrics (for AWS Lambda, API Gateway, and CloudFront).
-- **Demo Seeder**: The admin panel includes a demo seeder to populate users and wishes for development or testing.
+- **Live Matching Rules Editor (`Rules`)**: Create, edit, sort, and delete matching rules (`enrichment`, `acceptance`, `expansion`, `cross_match`, `exclusion`) directly in the database without restarting or redeploying.
+- **Content Moderation (`Flags`) & User Accounts (`Users`)**: Review and resolve flagged wishes, manage accounts and passphrase resets, and run the **Demo Seeder** to populate sample users and wishes for development or testing.
+- **Branding Studio (`Branding`)**: Customize theme presets (`midnight`, `daylight`, `corkhouse`, `high-contrast`), colors (with live WCAG AA contrast checks), board textures, tagline, and uploaded raster logo/background assets.
+- **Taxonomy Governance Queue (`Governance`)**: Review quorum-gated runtime `taxonomy_proposals`, promote approved categories or rules directly into live DB overrides / `rules` (validated by `validateRuleset`), match bundled `CC0-1.0` / `MIT` SVG stickers or synthesize sanitized geometric SVGs, and **Export YAML** / SVG patch bundles for offline profiles.
+- **System Overview (`System`)**: Displays live **AI Engine** runtime status (`Disabled`, `local`, or `cloud` + active model), the **Live Metrics Dashboard** (Recharts graphs for local CPU/memory/HTTP metrics or AWS CloudWatch metrics for Lambda, API Gateway, and CloudFront), and a live-tailing **Log Viewer** (rotating files in `data/logs` locally or AWS CloudWatch Logs in serverless mode).
+- **Event Poster (`Poster`)**: Printable event poster view (`#poster`) with QR onboarding.
 
 ## Administration CLI
 
-Wishboard provides a unified command line interface (`wishboard`) to automate deployments, configure environments, and manage OIDC authentication.
+Wishboard provides a unified command line interface (`wishboard`) to automate deployments, configure environments, and manage OIDC authentication. Global flags `--dry-run` and `--event-profile <name>` apply across commands.
 
 ### Installation
 
@@ -149,7 +165,7 @@ npx wishboard --help
 
 #### Fork & Site Bootstrapping
 
-Bootstrap a repository fork with CI/CD scanner secrets, AWS OIDC deployment roles, and database provisioning in one step:
+Bootstrap a repository fork with CI/CD scanner secrets, AWS OIDC deployment roles, database provisioning, and optional AI SSM configuration in one step:
 
 ```bash
 npx wishboard bootstrap \
@@ -159,7 +175,7 @@ npx wishboard bootstrap \
   --turso-db <db-name>
 ```
 
-Add `--dry-run` to preview external resources and commands before creating them.
+Optional AI flags: `--ai-api-key <key>`, `--ai-api-key-ssm <name>`, `--enable-ai`, `--ai-provider <cloud|local|noop>`, and `--skip-ai` (plus `--skip-oidc`, `--skip-secrets`, `--skip-db`). Add `--dry-run` to preview external resources and commands before creating them.
 
 #### GitHub Actions OIDC Setup & Teardown
 
@@ -177,23 +193,33 @@ Add `--dry-run` to preview the underlying commands without executing them.
 
 #### Kiosk & Remote Deployments
 
-Deploy Wishboard to a Raspberry Pi kiosk over SSH with a specific event profile:
+Deploy, configure, or run Wishboard on a Raspberry Pi kiosk with a specific event profile:
 
 ```bash
-# Deploy to Raspberry Pi using default 'lifestyle' profile
+# Deploy to Raspberry Pi over SSH using default 'lifestyle' profile
 npx wishboard kiosk deploy --user pi --host raspberrypi.local --mode dev
 
-# Deploy with a custom event profile (e.g., professional conference)
-npx wishboard kiosk deploy --event-profile professional --mode dev
+# Deploy with a custom event profile, skip setup script, and override Docker Compose pull policy
+npx wishboard kiosk deploy --event-profile professional --mode dual --skip-setup --pull-policy missing
+
+# Local Pi setup or container run
+npx wishboard kiosk setup --mode prod --domain wishboard.example.com
+npx wishboard kiosk run --mode dev --pull-policy missing
 ```
+
+Both `kiosk deploy` and `kiosk run` also support `--app-version <version>`, `--reset-rules`, `--pull-policy <always|missing|never>`, `--enable-ai`, and `--ai-provider <noop|local|cloud>`.
 
 #### AWS Serverless Deploy & Teardown
 
 Build and deploy (or tear down) the serverless stack:
 
 ```bash
-# Deploy: build frontend + backend, deploy the stack, upload assets, invalidate CloudFront
+# Deploy: prepare profile assets, build frontend + backend, deploy stack, upload assets, invalidate CloudFront
 npx wishboard serverless deploy --mode dev --event-profile lifestyle --region <aws_region>
+
+# Deploy with optional Cloud AI enabled via SSM
+npx wishboard serverless deploy --mode prod --event-profile lifestyle \
+  --enable-ai --ai-provider cloud --ai-api-key-ssm /wishboard/ai/gemini-api-key
 
 # Deploy only the frontend to an already-deployed stack with a professional profile
 npx wishboard serverless deploy --frontend-only --event-profile professional
@@ -202,35 +228,41 @@ npx wishboard serverless deploy --frontend-only --event-profile professional
 npx wishboard serverless destroy --stack-name <stack> --force
 ```
 
-Options fall back to `aws-serverless/samconfig.toml`, then to your AWS config. Add `--dry-run` to preview the commands, or `--guided` to force the interactive first-time `sam deploy` setup.
+Options fall back to `aws-serverless/samconfig.toml`, then to your AWS config. Additional flags include `--profile`, `--stack-name`, `--project-name`, `--domain`, `--cert-domain`, `--hosted-zone-id`, `--acm-cert-arn`, `--database-url`, `--database-auth-token-ssm`, `--ai-model`, `--skip-frontend-upload`, `--dry-run`, and `--guided`.
 
 #### Database Administration
 
-Reset passwords or matching rules in the Wishboard database:
+Reset passwords or matching rules, store SSM auth tokens, and run verified backups/restores:
 
 ```bash
 # Reset a user passphrase (remote URLs optionally supported via --url and --admin)
 npx wishboard db reset-password <username> [new_passphrase]
 
-# Reset matching rules to bundled defaults (remote URLs optionally supported via --url and --admin)
+# Reset matching rules to bundled defaults (remote URLs optionally supported via --url, --admin, and --force)
 npx wishboard db reset-rules
 
+# Store a Turso/libSQL database auth token in AWS SSM Parameter Store as a SecureString
+npx wishboard db set-ssm-token /wishboard/dev/turso-auth-token "<token>" --region us-east-1
+
 # Back up the database + uploaded images, verify recoverability, and retain the 14 newest snapshots
-npx wishboard db backup --database-url <url> [--auth-token <token>] [--images-dir <dir> | --s3-bucket <bucket>] [--verify] [--keep 14] [--copy-to <dir>] [--archive-s3-bucket <bucket>]
+npx wishboard db backup --database-url <url> [--auth-token <token>] [--images-dir <dir> | --s3-bucket <bucket>] [--out <dir>] [--verify] [--strict] [--keep 14] [--copy-to <dir>] [--archive-s3-bucket <bucket>] [--archive-s3-prefix <prefix>]
 
 # Recovery test: restore a backup into a throwaway database and check integrity (--latest picks the newest snapshot)
 npx wishboard db verify-backup <backup_dir> [--latest] [--strict]
 
 # Restore a backup (use --force to overwrite a target that already contains data)
-npx wishboard db restore <backup_dir> --database-url <url> [--force]
+npx wishboard db restore <backup_dir> --database-url <url> [--auth-token <token>] [--images-dir <dir> | --s3-bucket <bucket>] [--force]
 ```
 
 #### Build Management
 
-Manage build and offline fallback assets:
+Manage event profile assets and offline fallback fonts:
 
 ```bash
-# Download fallback Google fonts for offline kiosk execution
+# Copy the active event profile's theme.css and static assets (including stickers) into src/client/public/
+npx wishboard build prepare-profile --event-profile lifestyle
+
+# Prepare profile assets and download fallback Google fonts for offline kiosk execution
 npx wishboard build download-fonts
 ```
 
@@ -239,10 +271,14 @@ npx wishboard build download-fonts
 Generate session tokens:
 
 ```bash
-# Generate an authenticated session token for a user
+# Generate an authenticated session token for a user (optionally pass --passphrase)
 npx wishboard auth token <username> --url <base_url>
 ```
 
 ## Notes
 
 - The system is designed for a private Wi-Fi network and on-device deployment.
+
+## License
+
+Wishboard core software is licensed under the **Creative Commons Attribution-NonCommercial 4.0 International Public License (CC BY-NC 4.0)** — see [LICENSE](LICENSE). Bundled seed taxonomy references and SVG sticker assets carry permissive third-party licenses (`Apache-2.0`, `MIT`, or `CC0-1.0`) documented in [profiles/PROVENANCE.md](profiles/PROVENANCE.md) and [profiles/provenance.json](profiles/provenance.json).

@@ -30,6 +30,7 @@ npx wishboard bootstrap \
 - `--skip-secrets`: Skip configuring SonarCloud, Stryker, and Gitleaks secrets.
 - `--skip-oidc`: Skip provisioning the AWS OIDC deployment role.
 - `--skip-db`: Skip Turso database provisioning and AWS SSM parameter registration.
+- `--ai-api-key <key>`, `--ai-api-key-ssm <name>`, `--enable-ai`, `--ai-provider <provider>`, `--skip-ai`: Optional AI API key SSM setup and provider configuration.
 - `--dry-run`: Preview all CloudFormation, AWS SSM, and GitHub CLI operations without making changes.
 
 ---
