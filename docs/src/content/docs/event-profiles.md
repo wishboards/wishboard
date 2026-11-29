@@ -22,7 +22,7 @@ profiles/<name>/
 ├── stickers.yaml       # Visual identity sticker definitions
 ├── demo_seeds.yaml     # Demo seeder data (Mad Libs text fragments, optional user/wish counts)
 ├── theme.css           # Theme styling overrides
-└── assets/             # Static assets (images, icons)
+└── assets/             # Static assets (images, icons, stickers/*.svg)
 ```
 
 | File              | Required | Purpose                                                                              |
@@ -152,7 +152,7 @@ stack_name = "wishboard-serverless-conference-dev"
 parameter_overrides = 'ProjectName="wishboard-serverless" DomainName="conference.wishboards.app" HostedZoneId="Z0123456789ABCDEF" DatabaseUrl="libsql://conference-dev.turso.io" DatabaseAuthTokenSsm="/wishboard/conf/turso-auth-token"'
 ```
 
-When deploying with `--event-profile <name>` (or `--config-env <name>`), the CLI automatically:
+When deploying with `--event-profile <name>` (or setting the `CONFIG_ENV` environment variable), the CLI automatically:
 
 - Passes `--config-env <name>` to `sam deploy`.
 - Resolves stack configurations, parameter overrides, and region defaults from the matching `samconfig.toml` profile section with fallback to `default`.
