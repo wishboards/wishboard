@@ -37,8 +37,6 @@ Findings from the 2026-11-29 peer review of the app and website, filed as active
   - [#712](https://github.com/wishboards/wishboard/issues/712) — Profile leakage: FetLife hardcoded in AccountPage, kink roles in generic constants.
   - [#714](https://github.com/wishboards/wishboard/issues/714) — Trust & clarity at the point of posting: public contacts, unanswerable Wishmail, passphrase loss, stale About.
 
-#### Standalone
-
 #### Website (wishboards.app repo)
 
 - **[wishboards.app#45](https://github.com/wishboards/wishboards.app/issues/45)** — Claims accuracy: site says MIT and $0 — state the deliberate licensing split (core CC BY-NC 4.0; website content All Rights Reserved) and the real $0.52 cost.
