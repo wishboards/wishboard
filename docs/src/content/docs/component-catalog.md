@@ -56,6 +56,7 @@ The component catalog covers the following core UI components:
 9. **`AttributeInput`**: Accessible tag selector with suggestions and input validation.
 10. **`WishPreview`**: Live wish card creator preview with real-time pushpin color cycling.
 11. **`AiSuggestionBadge`**: Interactive pending-suggestions indicator that opens the human-in-the-loop AI review modal on wish cards.
+12. **`AiSuggestionModal`**: Human-in-the-loop AI suggestion review modal (and mobile bottom sheet) with tap-to-toggle attribute chips, live exclusion conflict resolution, account profile scope controls, and card-text streamlining preview.
 
 ---
 

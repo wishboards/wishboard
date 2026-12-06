@@ -104,7 +104,7 @@ Wishboard features automated serverless deployment triggered on **official relea
    When a release PR is merged into `main`, [`.github/workflows/release.yml`](https://github.com/wishboards/wishboard/blob/main/.github/workflows/release.yml) reads the optional `SERVERLESS_PROFILES` repository variable (a JSON array of deployment target names) and deploys each target concurrently:
    - **Default (when `SERVERLESS_PROFILES` is unset):** `["lifestyle", "professional"]` — deploys the standard `lifestyle` and `professional` stacks with AI features disabled (`ENABLE_AI_FEATURES=false`, `AI_PROVIDER=noop`).
    - **Opt-in targets (such as `ai`):** Because Cloud AI is opt-in, an AI-enabled stack is **not** deployed by default unless you explicitly add it to `SERVERLESS_PROFILES` (e.g. `["lifestyle", "professional", "ai"]`) and configure its `AI_*` variables (including `AI_EVENT_PROFILE=lifestyle` so it reuses an existing taxonomy under `profiles/`, plus its own dedicated Turso database and `AI_AWS_STACK_NAME`).
-   - The daily backup workflow (`.github/workflows/backup-serverless.yml`) also reads `SERVERLESS_PROFILES` (defaulting to `["lifestyle", "professional"]`) so any opted-in target with `<TARGET>_DATABASE_URL` configured is automatically backed up and verified.
+   - The daily backup workflow (`.github/workflows/backup-serverless.yml`) and manual rules-reset workflow (`.github/workflows/reset-rules.yml`) also read `SERVERLESS_PROFILES` (defaulting to `["lifestyle", "professional"]`) so any opted-in target with `<TARGET>_DATABASE_URL` configured is automatically supported.
 
 2. **Repository Variables Configuration**:
    Each target name in `SERVERLESS_PROFILES` maps to uppercased `<TARGET>_*` GitHub Repository Variables (e.g. `LIFESTYLE_*`, `PROFESSIONAL_*`, `AI_*`):
@@ -117,15 +117,15 @@ Wishboard features automated serverless deployment triggered on **official relea
 
 ### Local CLI Deployment
 
-If you prefer to deploy locally, use the unified CLI, which executes every step in order (frontend build → `sam build` → native-binary post-build → `sam deploy` → S3 upload → CloudFront invalidation). The first run walks you through interactive SAM configuration; subsequent runs reuse it. Works identically on macOS, Linux, and Windows.
+If you prefer to deploy locally, use the unified CLI, which executes every step in order (profile asset preparation → frontend build → `sam build` → native-binary post-build → `sam deploy` → S3 upload with asset-tier cache headers → CloudFront invalidation). The first run walks you through interactive SAM configuration; subsequent runs reuse it. Works identically on macOS, Linux, and Windows.
 
 ```bash
 npx wishboard serverless deploy --profile wishboard      # or omit --profile for default creds
 ```
 
-Useful flags: `--guided` (force first-time config), `--mode` (deploy as `prod` or `dev`),
+Useful flags: `--event-profile <name>`, `--guided` (force first-time config), `--mode` (deploy as `prod` or `dev`),
 `--frontend-only` (rebuild + reupload the UI without touching the backend),
-`--skip-frontend-upload`, `--stack-name`, `--region`, and `--dry-run` to preview commands.
+`--skip-frontend-upload`, `--stack-name`, `--region`, `--enable-ai`, `--ai-provider`, `--ai-api-key-ssm`, `--ai-model`, and `--dry-run` to preview commands.
 
 To run the steps manually instead, follow the sections below.
 
@@ -133,9 +133,10 @@ To run the steps manually instead, follow the sections below.
 
 ### 1. Build the Frontend
 
-Compile the React frontend static assets:
+Stage the active event profile's `theme.css` and static assets (including `assets/stickers/*.svg`) and compile the React frontend static assets:
 
 ```bash
+npx wishboard build prepare-profile --event-profile lifestyle
 npm run build
 ```
 
@@ -173,10 +174,12 @@ SAM will prompt you for the following parameters:
 - **Stack Name**: `wishboard-serverless`
 - **AWS Region**: `us-east-1` (highly recommended for custom domains)
 - **DomainName**: Your custom domain (e.g. `wishboard.yourdomain.com`). Leave empty to use the default CloudFront URL. Also passed to the API Lambda as `WISHBOARD_DOMAIN` and served at runtime via `/api/config` (used by the poster); when empty, the client falls back to the host it's viewed on.
+- **CertificateDomainName**: Optional base domain for a wildcard ACM certificate (e.g. `wishboards.app`). Leave empty to fall back to `DomainName`.
 - **HostedZoneId**: The Route 53 Hosted Zone ID for domain verification. Leave empty if not using a custom domain.
 - **AcmCertificateArn**: If you already have an SSL certificate in `us-east-1`, paste its ARN here.
 - **DatabaseUrl**: Your Turso database URL (`libsql://<db>-<org>.aws-us-east-1.turso.io`). Not a secret. See **[Database (Turso)](#database-turso)** above.
 - **DatabaseAuthTokenSsm**: The name of the SSM SecureString parameter holding the Turso auth token (e.g. `/wishboard/dev/turso-auth-token`). The token itself is never passed here.
+- **EnableAiFeatures / AiProvider / AiApiKeySsm / AiModel**: Optional AI configuration (`false` / `noop` by default; set `true`, `cloud`, `/wishboard/ai/gemini-api-key`, and e.g. `gemini-flash-latest` when opting into Cloud AI).
 
 Once deployment finishes, it will print the S3 bucket names and the CloudFront URL in the command output (e.g., `FrontendBucketName` and `CloudFrontUrl`).
 
@@ -207,6 +210,10 @@ aws s3 sync ../dist s3://<Your-Frontend-Bucket-Name> --delete
 
 _(Replace `<Your-Frontend-Bucket-Name>` with the value printed in the CloudFormation output)._
 
+:::note[Frontend Asset Cache-Control Tiers]
+When deploying via `npx wishboard serverless deploy`, frontend assets are synced to S3 in four cache tiers: root files (excluding `assets/*` and `fonts/*`) use `no-cache, no-store, must-revalidate`; content-hashed `assets/*` (excluding `assets/stickers/*`) use `public, max-age=31536000, immutable`; `fonts/*` use `public, max-age=31536000`; and unhashed profile stickers (`assets/stickers/*`) use `public, max-age=300, must-revalidate` so sticker updates propagate cleanly without 1-year immutable pinning.
+:::
+
 ---
 
 ## Maintenance & Updates
@@ -215,9 +222,10 @@ _(Replace `<Your-Frontend-Bucket-Name>` with the value printed in the CloudForma
 
 If you modify any files in `src/server/*`:
 
-1. Re-build the stack:
+1. Re-build the stack and copy the libSQL native binary:
    ```bash
    sam build
+   node post-build.js
    ```
 2. Deploy the updates:
    ```bash
@@ -228,11 +236,12 @@ If you modify any files in `src/server/*`:
 
 If you modify any frontend files:
 
-1. Re-build the static assets:
+1. Prepare profile assets and re-build the static assets:
    ```bash
+   npx wishboard build prepare-profile --event-profile lifestyle
    npm run build
    ```
-2. Upload the updated files to S3:
+2. Upload the updated files to S3 (or run `npx wishboard serverless deploy --frontend-only` to apply the per-tier `Cache-Control` headers and CloudFront invalidation automatically):
    ```bash
    aws s3 sync ../dist s3://<Your-Frontend-Bucket-Name> --delete
    ```
@@ -241,14 +250,23 @@ If you modify any frontend files:
    aws cloudfront create-invalidation --distribution-id <Your-CloudFront-Distribution-Id> --paths "/*"
    ```
 
+### Resetting Matching Rules (Workflow Dispatch)
+
+To re-seed the `rules` table in one or more serverless Turso databases from the repository's bundled profile defaults (while preserving users, wishes, and images), trigger [`.github/workflows/reset-rules.yml`](https://github.com/wishboards/wishboard/blob/main/.github/workflows/reset-rules.yml) manually from **Actions → Reset Serverless Matching Rules → Run workflow**:
+
+- **`event_profile`** (required, default `all`): `all`, `lifestyle`, `professional`, or `ai`. Selecting `all` resets every configured target in `SERVERLESS_PROFILES` (defaulting to `["lifestyle", "professional"]`).
+- **`dry_run`** (optional, default `false`): previews the reset without modifying databases.
+
+The workflow authenticates via AWS OIDC (`AWS_ROLE_TO_ASSUME`), resolves `<TARGET>_DATABASE_URL`, `<TARGET>_DATABASE_AUTH_TOKEN_SSM`, and `<TARGET>_EVENT_PROFILE` (falling back to unprefixed variables for `lifestyle` and `<target>` for `EVENT_PROFILE`), and runs `node src/cli/wishboard.js db reset-rules` (with `--dry-run` when enabled). Targets without a configured database URL are skipped.
+
 ### Backups & Recovery
 
 #### Automated Daily Backups & Recovery Verification
 
 The repository includes a scheduled GitHub Actions workflow (`.github/workflows/backup-serverless.yml`) that runs daily at `04:15 UTC` (and on demand via `workflow_dispatch`):
 
-1. Authenticates to AWS via OIDC (`AWS_ROLE_TO_ASSUME`) and retrieves the Turso auth token from SSM Parameter Store (`<PROFILE>_DATABASE_AUTH_TOKEN_SSM`).
-2. Runs `wishboard db backup --verify --keep 14` against each configured serverless profile (`lifestyle`, `professional`), dumping all persistent Turso tables and S3 `images/` objects.
+1. Authenticates to AWS via OIDC (`AWS_ROLE_TO_ASSUME`) and retrieves the Turso auth token from SSM Parameter Store (`<TARGET>_DATABASE_AUTH_TOKEN_SSM`).
+2. Runs `wishboard db backup --verify --keep 14` against each configured serverless target in `SERVERLESS_PROFILES` (defaulting to `lifestyle` and `professional`), dumping all persistent Turso tables and S3 `images/` objects.
 3. Immediately executes a full recovery verification (`db verify-backup`) into an isolated temporary SQLite database, failing the workflow and alerting on any checksum, row-count, schema, or foreign-key mismatch.
 4. Archives verified snapshots to S3 under `s3://<ImagesBucketName>/backups/<profile>/<backup_dir>/` (private prefix protected by S3 public access blocks, pruned to the `--keep` count plus a 30-day S3 `LifecycleConfiguration` expiration rule) and uploads a 14-day GitHub Actions workflow artifact for off-AWS redundancy.
 
