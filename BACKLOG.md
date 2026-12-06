@@ -27,16 +27,15 @@ Findings from the 2026-11-29 peer review of the app and website, filed as active
   - [#705](https://github.com/wishboards/wishboard/issues/705) — Phase 1: Wish textarea has no character counter against the hard 500-character limit.
   - [#706](https://github.com/wishboards/wishboard/issues/706) — Phase 1: Anonymous success panel — copy/save tools and an explicit lose-it warning.
   - [#707](https://github.com/wishboards/wishboard/issues/707) — Phase 2: Progressive disclosure and plain-language labels.
-
-#### Standalone
-
-- **[#708](https://github.com/wishboards/wishboard/issues/708)** — Navigation parity: Big Screen & About are unreachable from the mobile tab bar.
-- **[#709](https://github.com/wishboards/wishboard/issues/709)** — Replace native `confirm()`/`alert()` in attendee-facing flows.
-- **[#710](https://github.com/wishboards/wishboard/issues/710)** — Mobile-first consistency: breakpoint patchwork, unfinished theme tokens, payload budget.
-- **[#711](https://github.com/wishboards/wishboard/issues/711)** — PosterPage: hardcoded Wi-Fi password and personal-domain fallback must fail closed.
-- **[#712](https://github.com/wishboards/wishboard/issues/712)** — Profile leakage: FetLife hardcoded in AccountPage, kink roles in generic constants.
-- **[#713](https://github.com/wishboards/wishboard/issues/713)** — Home page does no work: no board preview, wish count, or event identity.
-- **[#714](https://github.com/wishboards/wishboard/issues/714)** — Trust & clarity at the point of posting: public contacts, unanswerable Wishmail, passphrase loss, stale About.
+- **[#722](https://github.com/wishboards/wishboard/issues/722)** — Epic: Mobile-first companion UX, navigation parity & surface polish.
+  - [#708](https://github.com/wishboards/wishboard/issues/708) — Navigation parity: Big Screen & About are unreachable from the mobile tab bar.
+  - [#709](https://github.com/wishboards/wishboard/issues/709) — Replace native `confirm()`/`alert()` in attendee-facing flows.
+  - [#710](https://github.com/wishboards/wishboard/issues/710) — Mobile-first consistency: breakpoint patchwork, unfinished theme tokens, payload budget.
+  - [#713](https://github.com/wishboards/wishboard/issues/713) — Home page does no work: no board preview, wish count, or event identity.
+- **[#723](https://github.com/wishboards/wishboard/issues/723)** — Epic: Event-profile isolation, fail-closed onboarding & attendee trust.
+  - [#711](https://github.com/wishboards/wishboard/issues/711) — PosterPage: hardcoded Wi-Fi password and personal-domain fallback must fail closed.
+  - [#712](https://github.com/wishboards/wishboard/issues/712) — Profile leakage: FetLife hardcoded in AccountPage, kink roles in generic constants.
+  - [#714](https://github.com/wishboards/wishboard/issues/714) — Trust & clarity at the point of posting: public contacts, unanswerable Wishmail, passphrase loss, stale About.
 
 #### Website (wishboards.app repo)
 
