@@ -107,7 +107,7 @@
     "recharts": "3.11.3",
     "resize-observer-polyfill": "^1.5.1",
     "socket.io-client": "^4.8.4",
-    "storybook": "^10.6.7",
+    "storybook": "^11.0.3",
     "supertest": "^7.3.2",
     "tesseract.js": "^7.0.0",
     "typescript": "^6.0.3",
