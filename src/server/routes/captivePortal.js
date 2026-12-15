@@ -87,16 +87,8 @@ router.get('/api/captive-portal', (req, res) => {
   });
 });
 
-// Explicit accept/admit endpoint
-router.post('/api/captive-portal/accept', (req, res) => {
-  admitClient(req.ip);
-  const portalUrl = getPortalUrl(req);
-  res.json({
-    success: true,
-    admitted: true,
-    'user-portal-url': portalUrl,
-  });
-});
+// Client admission happens automatically when a guest visits any regular application path
+// via the auto-admit middleware below (no explicit /accept endpoint is needed).
 
 // Apple probe
 router.get('/hotspot-detect.html', (req, res) => {

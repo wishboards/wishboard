@@ -1,3 +1,7 @@
+/**
+ * Provenance (#727):
+ * - Consumer-only (test-seed): uses `harvestTestSignals` and `PUT /api/admin/profile-overrides` to validate cross-feature integration (display, matching, search) after promotion.
+ */
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

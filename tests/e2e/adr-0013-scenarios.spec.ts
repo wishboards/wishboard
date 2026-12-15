@@ -1,3 +1,7 @@
+/**
+ * Provenance (#727):
+ * - Consumer-only (test-seed): uses `harvestTestSignals` and `PUT /api/admin/profile-overrides` to validate end-to-end organizer governance scenarios.
+ */
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

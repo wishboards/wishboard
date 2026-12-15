@@ -1,3 +1,9 @@
+/**
+ * Provenance (#727):
+ * - Organic producer coverage: multi-signal harvest tests drive POST /api/wishes -> CloudProvider unmappedSignals -> harvestSignals -> quorum.
+ * - Consumer-only (test-seed): tests using `seedProposal` / `harvestTestSignals` validate Admin Governance Queue rendering, edit, approve/dismiss, and validateRuleset gating.
+ * - Note: `rule` proposal_type currently has no automated production harvester producer (seeded via test-seed).
+ */
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { seedProposal, harvestTestSignals, getProposalById } from './fixtures/taxonomyDb';
 

@@ -1606,14 +1606,6 @@ addPortalRoute({
   responseSchema: CaptivePortalStatusSchema,
 });
 
-addPortalRoute({
-  method: 'post',
-  path: '/api/captive-portal/accept',
-  summary: 'Accept terms and admit client',
-  description: 'Admits client IP to access local network.',
-  responseSchema: SuccessResponseSchema,
-});
-
 let cachedDocument = null;
 
 /**

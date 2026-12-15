@@ -183,8 +183,7 @@ describe('OpenAPI Specification Generator', () => {
     // Captive Portal
     expect(paths).toHaveProperty('/api/captive-portal');
     expect(paths['/api/captive-portal']).toHaveProperty('get');
-    expect(paths).toHaveProperty('/api/captive-portal/accept');
-    expect(paths['/api/captive-portal/accept']).toHaveProperty('post');
+    expect(paths).not.toHaveProperty('/api/captive-portal/accept');
   });
 
   it('caches the document in production environment', () => {
