@@ -1297,7 +1297,7 @@ describe('serverless commands', () => {
         [
           's3',
           'sync',
-          `${dist}/assets`,
+          path.join(dist, 'assets'),
           's3://frontend-bucket/assets',
           '--exclude',
           'stickers/*',
@@ -1308,7 +1308,7 @@ describe('serverless commands', () => {
         [
           's3',
           'sync',
-          `${dist}/fonts`,
+          path.join(dist, 'fonts'),
           's3://frontend-bucket/fonts',
           '--delete',
           '--cache-control',
@@ -1317,7 +1317,7 @@ describe('serverless commands', () => {
         [
           's3',
           'sync',
-          `${dist}/assets/stickers`,
+          path.join(dist, 'assets', 'stickers'),
           's3://frontend-bucket/assets/stickers',
           '--delete',
           '--cache-control',
