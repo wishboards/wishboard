@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.49.0](https://github.com/wishboards/wishboard/compare/wishboard-v1.48.2...wishboard-v1.49.0) (2026-12-15)
+
+
+### Features
+
+* add aggregate Wishmail inbox and fix mobile Inbox dead-end ([#738](https://github.com/wishboards/wishboard/issues/738)) ([845b589](https://github.com/wishboards/wishboard/commit/845b589fb656bc6b23bf30ce0ca461157e465e2a))
+* add convention profile, db reset-demo CLI/workflow, and clean up backlog ([#747](https://github.com/wishboards/wishboard/issues/747)) ([cdaefdf](https://github.com/wishboards/wishboard/commit/cdaefdf1d0fd8c3bf7c1704ae0f5906714f8c718))
+* add Search discoverability, pagination beyond 50, and flag ConfirmDialog ([#743](https://github.com/wishboards/wishboard/issues/743)) ([ad9d54c](https://github.com/wishboards/wishboard/commit/ad9d54c3bee2efd5a73279427812c5ad64c31c01))
+* add wish TTL/renewal and admin profile overrides UI ([#745](https://github.com/wishboards/wishboard/issues/745)) ([e259c90](https://github.com/wishboards/wishboard/commit/e259c905d2f466bd7150f188dbd584a0dedcae99))
+* Phase 3 attendee trust, profile isolation, Home pulse, and mobile polish ([#709](https://github.com/wishboards/wishboard/issues/709), [#710](https://github.com/wishboards/wishboard/issues/710), [#712](https://github.com/wishboards/wishboard/issues/712), [#713](https://github.com/wishboards/wishboard/issues/713), [#714](https://github.com/wishboards/wishboard/issues/714)) ([#744](https://github.com/wishboards/wishboard/issues/744)) ([08019cb](https://github.com/wishboards/wishboard/commit/08019cbe98d3b4312d7c6ed53eac3adfc4a0f207))
+* simplify Enter-a-Wish and harden anonymous success panel ([#739](https://github.com/wishboards/wishboard/issues/739)) ([1ec58a1](https://github.com/wishboards/wishboard/commit/1ec58a1c300f63f753a3c13e116ab6480d2470f9))
+
+
+### Bug Fixes
+
+* resolve Phase 1 bugs (logout, governance gate, PosterPage, counter, mobile nav) ([#737](https://github.com/wishboards/wishboard/issues/737)) ([6b7ecde](https://github.com/wishboards/wishboard/commit/6b7ecde9ec9cfe1ad31f9a30605885283ecb4ce2))
+
 ## [1.48.2](https://github.com/wishboards/wishboard/compare/wishboard-v1.48.1...wishboard-v1.48.2) (2026-11-28)
 
 
