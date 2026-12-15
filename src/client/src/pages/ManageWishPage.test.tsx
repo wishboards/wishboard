@@ -316,4 +316,50 @@ describe('ManageWishPage', () => {
       expect(screen.getByRole('button', { name: /View 1 AI suggestion/i })).toBeInTheDocument();
     });
   });
+
+  it('renews an expiring wish and surfaces error when renewal fails (#704)', async () => {
+    const initialExpiry = new Date(Date.now() + 3600_000).toISOString();
+    const renewedExpiry = new Date(Date.now() + 48 * 3600_000).toISOString();
+
+    globalThis.window.location.hash = '#manage-wish?id=w-ttl&secret=ttl-sec';
+    vi.mocked(globalThis.fetch).mockImplementation((async (
+      _input: RequestInfo | URL,
+      init?: RequestInit
+    ) => {
+      if (init?.method === 'POST') {
+        return {
+          ok: true,
+          json: async () => ({ success: true, expires_at: renewedExpiry }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          id: 'w-ttl',
+          content: 'Expiring wish',
+          is_active: true,
+          expires_at: initialExpiry,
+        }),
+      } as Response;
+    }) as typeof globalThis.fetch);
+
+    render(<ManageWishPage />);
+
+    const renewBtn = await screen.findByRole('button', { name: 'Renew Wish' });
+    fireEvent.click(renewBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Wish renewed!')).toBeInTheDocument();
+    });
+
+    vi.mocked(globalThis.fetch).mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({ error: 'Cannot renew' }),
+    } as Response);
+    fireEvent.click(screen.getByRole('button', { name: 'Renew Wish' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Cannot renew')).toBeInTheDocument();
+    });
+  });
 });
