@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 import MobileBottomBar from './MobileBottomBar';
 
 describe('MobileBottomBar component', () => {
-  it('renders all 5 thumb-zone tabs and omits Board tab', () => {
+  it('renders thumb-zone tabs and More menu with Big Screen and About', () => {
     render(<MobileBottomBar page="home" navigate={vi.fn()} />);
 
     expect(screen.getByText('Home')).toBeInTheDocument();
@@ -12,10 +12,28 @@ describe('MobileBottomBar component', () => {
     expect(screen.getByText('Post')).toBeInTheDocument();
     expect(screen.getByText('Inbox')).toBeInTheDocument();
     expect(screen.getByText('Account')).toBeInTheDocument();
+    expect(screen.getByText('More')).toBeInTheDocument();
 
-    // Board / Big Screen is omitted from mobile navigation
-    expect(screen.queryByText(/Big Screen/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Board/i)).not.toBeInTheDocument();
+    // Opening More reveals Big Screen and About
+    fireEvent.click(screen.getByRole('button', { name: 'More destinations' }));
+    expect(screen.getByRole('button', { name: /Big Screen/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /About/i })).toBeInTheDocument();
+  });
+
+  it('navigates to Big Screen and About from More sheet', () => {
+    const handleNavigate = vi.fn();
+    render(<MobileBottomBar page="display" navigate={handleNavigate} />);
+
+    const moreBtn = screen.getByRole('button', { name: 'More destinations' });
+    expect(moreBtn).toHaveClass('active');
+
+    fireEvent.click(moreBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Big Screen/i }));
+    expect(handleNavigate).toHaveBeenCalledWith('display');
+
+    fireEvent.click(moreBtn);
+    fireEvent.click(screen.getByRole('button', { name: /About/i }));
+    expect(handleNavigate).toHaveBeenCalledWith('about');
   });
 
   it('marks active tab with active class and aria-current="page"', () => {

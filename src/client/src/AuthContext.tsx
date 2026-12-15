@@ -155,9 +155,11 @@ function useRefreshUser({
 }
 
 function useAuthOperations({
+  token,
   setToken,
   setUser,
 }: {
+  token: string | null;
   setToken: React.Dispatch<React.SetStateAction<string | null>>;
   setUser: React.Dispatch<React.SetStateAction<AuthUser | null>>;
 }) {
@@ -231,10 +233,19 @@ function useAuthOperations({
   );
 
   const logout = useCallback(() => {
+    const activeToken = token ?? globalThis.localStorage?.getItem(storageKey); // NOSONAR
+    if (activeToken) {
+      fetch('/api/users/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${activeToken}` },
+      }).catch((err) => {
+        console.warn('Failed to invalidate server session on logout:', err);
+      });
+    }
     globalThis.localStorage?.removeItem(storageKey); // NOSONAR
     setToken(null);
     setUser(null);
-  }, [setToken, setUser]);
+  }, [token, setToken, setUser]);
 
   const setTokenExternally = useCallback(
     (newToken: string) => {
@@ -254,6 +265,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   const { refreshUser } = useRefreshUser({ token, setToken, setUser });
   const { login, register, logout, setTokenExternally } = useAuthOperations({
+    token,
     setToken,
     setUser,
   });

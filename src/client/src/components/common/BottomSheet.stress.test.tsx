@@ -626,14 +626,14 @@ describe('Rank 2 Phase 3 Empirical Stress Testing: BottomSheet & MobileBottomBar
   });
 
   describe('10. MobileBottomBar 5-Tab Navigation & Unread Badges', () => {
-    it('renders exactly 5 mobile thumb tabs and no Board / Big Screen button', () => {
+    it('renders 6 mobile thumb tabs including More overflow menu (#708)', () => {
       render(<MobileBottomBar page="home" navigate={vi.fn()} />);
 
       const buttons = screen.getAllByRole('button');
-      expect(buttons).toHaveLength(5);
+      expect(buttons).toHaveLength(6);
 
       const buttonLabels = buttons.map((b) => b.textContent?.trim());
-      expect(buttonLabels).toEqual(['Home', 'Search', 'Post', 'Inbox', 'Account']);
+      expect(buttonLabels).toEqual(['Home', 'Search', 'Post', 'Inbox', 'Account', 'More']);
 
       expect(screen.queryByText(/Board/i)).not.toBeInTheDocument();
       expect(screen.queryByText(/Big Screen/i)).not.toBeInTheDocument();

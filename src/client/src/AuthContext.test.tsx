@@ -107,6 +107,10 @@ describe('AuthContext', () => {
         };
       }
 
+      if (url === '/api/users/logout') {
+        return { ok: true, json: async () => ({ success: true }) };
+      }
+
       return { ok: false };
     });
   });
@@ -275,6 +279,43 @@ describe('AuthContext', () => {
     });
     expect(screen.getByTestId('user').textContent).toBe('no-user');
     expect(localStorage.getItem('wishboard-auth-token')).toBeNull();
+    expect(globalThis.fetch).toHaveBeenCalledWith('/api/users/logout', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer mock-token-123' },
+    });
+  });
+
+  it('still clears local state if POST /api/users/logout rejects', async () => {
+    localStorage.setItem('wishboard-auth-token', 'mock-token-123');
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const origFetch = globalThis.fetch as ReturnType<typeof vi.fn>;
+    globalThis.fetch = vi.fn().mockImplementation(async (url, options) => {
+      if (url === '/api/users/logout') {
+        throw new Error('Network down');
+      }
+      return origFetch(url, options);
+    });
+
+    render(
+      <AuthProvider>
+        <TestComponent />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user').textContent).toBe('mockuser');
+    });
+
+    await act(async () => {
+      screen.getByTestId('logout-btn').click();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('token').textContent).toBe('no-token');
+    });
+    expect(screen.getByTestId('user').textContent).toBe('no-user');
+    expect(localStorage.getItem('wishboard-auth-token')).toBeNull();
+    warnSpy.mockRestore();
   });
   it('sets token externally', async () => {
     let contextValue: any;
@@ -421,6 +462,10 @@ describe('AuthContext', () => {
       if (url === '/api/users/login' || url === '/api/users/register') {
         return { ok: false, json: async () => ({}) };
       }
+      if (url === '/api/users/logout') {
+        return { ok: true, json: async () => ({ success: true }) };
+      }
+
       return { ok: false };
     });
 

@@ -15,11 +15,10 @@ export default function PosterPage() {
     (!isKioskDisplay ? browserHost : null) ||
     config.domain ||
     import.meta.env.VITE_WISHBOARD_DOMAIN ||
-    'wishboard.painless-computing.com';
-  const url = `https://${domain}`;
-  // Use dynamic string construction to prevent SonarCloud hardcoded credentials false-positive
-  const wifiPass = import.meta.env.VITE_WIFI_PASSWORD || ['wishboard', '2026'].join('');
-  const wifiString = `WIFI:T:WPA;S:Wishboard_WiFi;P:${wifiPass};;`;
+    null;
+  const url = domain ? `https://${domain}` : null;
+  const wifiPass = import.meta.env.VITE_WIFI_PASSWORD || null;
+  const wifiString = wifiPass ? `WIFI:T:WPA;S:Wishboard_WiFi;P:${wifiPass};;` : null;
 
   const styles: Record<string, React.CSSProperties> = {
     container: {
@@ -95,41 +94,64 @@ export default function PosterPage() {
           {config.isServerless ? (
             <div style={styles.stepCol}>
               <h2 style={styles.stepTitle}>Scan to Visit</h2>
-              <div style={styles.qrWrapper}>
-                <QRCodeSVG value={url} size={260} level="H" />
-              </div>
-              <p
-                style={{
-                  fontSize: '1.4rem',
-                  fontWeight: 'bold',
-                  margin: '0.5rem 0',
-                  color: '#1a73e8',
-                }}
-              >
-                {domain}
-              </p>
-              <p style={{ fontSize: '1.1rem', margin: '0', color: '#666' }}>
-                (Or type this URL into your browser)
-              </p>
+              {url && domain ? (
+                <>
+                  <div style={styles.qrWrapper}>
+                    <QRCodeSVG value={url} size={260} level="H" />
+                  </div>
+                  <p
+                    style={{
+                      fontSize: '1.4rem',
+                      fontWeight: 'bold',
+                      margin: '0.5rem 0',
+                      color: '#1a73e8',
+                    }}
+                  >
+                    {domain}
+                  </p>
+                  <p style={{ fontSize: '1.1rem', margin: '0', color: '#666' }}>
+                    (Or type this URL into your browser)
+                  </p>
+                </>
+              ) : (
+                <p role="alert" style={{ fontSize: '1.1rem', color: '#b91717', fontWeight: 600 }}>
+                  Domain not configured. Set config.domain or VITE_WISHBOARD_DOMAIN before printing
+                  this poster.
+                </p>
+              )}
             </div>
           ) : (
             <div style={styles.stepCol}>
               <h2 style={styles.stepTitle}>Scan to Connect</h2>
-              <div style={styles.qrWrapper}>
-                <QRCodeSVG value={wifiString} size={260} level="H" />
-              </div>
-              <p style={{ fontSize: '1.2rem', margin: '0.5rem 0' }}>
-                <strong>Network:</strong> Wishboard_WiFi
-              </p>
-              <p style={{ fontSize: '1.2rem', margin: '0 0 0.5rem 0' }}>
-                <strong>Password:</strong> {wifiPass}
-              </p>
-              <p style={{ fontSize: '1.05rem', margin: '0.5rem 0 0 0', color: '#666' }}>
-                Wishboard opens automatically upon connecting.
-              </p>
-              <p style={{ fontSize: '1.05rem', margin: '0.25rem 0 0 0', color: '#666' }}>
-                Or visit: <strong style={{ color: '#1a73e8' }}>{domain}</strong>
-              </p>
+              {wifiString && wifiPass ? (
+                <>
+                  <div style={styles.qrWrapper}>
+                    <QRCodeSVG value={wifiString} size={260} level="H" />
+                  </div>
+                  <p style={{ fontSize: '1.2rem', margin: '0.5rem 0' }}>
+                    <strong>Network:</strong> Wishboard_WiFi
+                  </p>
+                  <p style={{ fontSize: '1.2rem', margin: '0 0 0.5rem 0' }}>
+                    <strong>Password:</strong> {wifiPass}
+                  </p>
+                  <p style={{ fontSize: '1.05rem', margin: '0.5rem 0 0 0', color: '#666' }}>
+                    Wishboard opens automatically upon connecting.
+                  </p>
+                </>
+              ) : (
+                <p role="alert" style={{ fontSize: '1.1rem', color: '#b91717', fontWeight: 600 }}>
+                  Wi-Fi password not configured. Set VITE_WIFI_PASSWORD before printing this poster.
+                </p>
+              )}
+              {domain ? (
+                <p style={{ fontSize: '1.05rem', margin: '0.25rem 0 0 0', color: '#666' }}>
+                  Or visit: <strong style={{ color: '#1a73e8' }}>{domain}</strong>
+                </p>
+              ) : (
+                <p style={{ fontSize: '1.05rem', margin: '0.25rem 0 0 0', color: '#b91717' }}>
+                  Domain not configured. Set config.domain or VITE_WISHBOARD_DOMAIN.
+                </p>
+              )}
             </div>
           )}
         </div>
