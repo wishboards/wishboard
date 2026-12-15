@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
+import BottomSheet from './common/BottomSheet';
 
-export type MobilePageId = 'home' | 'enter' | 'search' | 'wishmail-dashboard' | 'account';
+export type MobilePageId =
+  'home' | 'enter' | 'search' | 'wishmail-dashboard' | 'account' | 'display' | 'about';
 
 export interface MobileBottomBarProps {
   page: string;
@@ -94,6 +96,24 @@ const AccountIcon = () => (
   </svg>
 );
 
+const MoreIcon = () => (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="1.5" />
+    <circle cx="19" cy="12" r="1.5" />
+    <circle cx="5" cy="12" r="1.5" />
+  </svg>
+);
+
 const getTabButtonClass = (isPost: boolean | undefined, isActive: boolean): string => {
   const base = isPost ? 'mobile-tab-button mobile-tab-post' : 'mobile-tab-button';
   return isActive ? `${base} active` : base;
@@ -110,6 +130,8 @@ export default React.memo(function MobileBottomBar({
   navigate,
   unreadCount = 0,
 }: Readonly<MobileBottomBarProps>) {
+  const [moreOpen, setMoreOpen] = useState(false);
+
   const tabs: readonly {
     id: string;
     label: string;
@@ -156,38 +178,87 @@ export default React.memo(function MobileBottomBar({
     },
   ];
 
-  return (
-    <nav className="mobile-bottom-bar" aria-label="Mobile Navigation">
-      {tabs.map((tab) => {
-        const isActive =
-          page === tab.targetPage || (tab.id === 'inbox' && page === 'wishmail-dashboard');
-        const buttonClass = getTabButtonClass(tab.isPost, isActive);
+  const isMoreActive = page === 'display' || page === 'about';
 
-        return (
+  return (
+    <>
+      <nav className="mobile-bottom-bar" aria-label="Mobile Navigation">
+        {tabs.map((tab) => {
+          const isActive =
+            page === tab.targetPage || (tab.id === 'inbox' && page === 'wishmail-dashboard');
+          const buttonClass = getTabButtonClass(tab.isPost, isActive);
+
+          return (
+            <button
+              type="button"
+              key={tab.id}
+              className={buttonClass}
+              aria-current={isActive ? 'page' : undefined}
+              aria-label={getTabAriaLabel(tab.label, tab.unread)}
+              onClick={() => {
+                setMoreOpen(false);
+                navigate(tab.targetPage);
+              }}
+            >
+              <div className="mobile-tab-icon-wrapper">
+                <div className="mobile-tab-icon">{tab.icon}</div>
+                {tab.unread !== undefined && tab.unread > 0 && (
+                  <span
+                    className="mobile-tab-badge"
+                    aria-hidden="true"
+                    data-testid="mobile-tab-unread-badge"
+                  >
+                    {tab.unread > 99 ? '99+' : tab.unread}
+                  </span>
+                )}
+              </div>
+              <span className="mobile-tab-label">{tab.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className={isMoreActive ? 'mobile-tab-button active' : 'mobile-tab-button'}
+          aria-expanded={moreOpen}
+          aria-haspopup="dialog"
+          aria-label="More destinations"
+          onClick={() => setMoreOpen((prev) => !prev)}
+        >
+          <div className="mobile-tab-icon-wrapper">
+            <div className="mobile-tab-icon">
+              <MoreIcon />
+            </div>
+          </div>
+          <span className="mobile-tab-label">More</span>
+        </button>
+      </nav>
+
+      <BottomSheet isOpen={moreOpen} onClose={() => setMoreOpen(false)} title="More">
+        <div style={{ display: 'grid', gap: '10px', padding: '8px 0' }}>
           <button
             type="button"
-            key={tab.id}
-            className={buttonClass}
-            aria-current={isActive ? 'page' : undefined}
-            aria-label={getTabAriaLabel(tab.label, tab.unread)}
-            onClick={() => navigate(tab.targetPage)}
+            className="secondary-button"
+            aria-current={page === 'display' ? 'page' : undefined}
+            onClick={() => {
+              setMoreOpen(false);
+              navigate('display');
+            }}
           >
-            <div className="mobile-tab-icon-wrapper">
-              <div className="mobile-tab-icon">{tab.icon}</div>
-              {tab.unread !== undefined && tab.unread > 0 && (
-                <span
-                  className="mobile-tab-badge"
-                  aria-hidden="true"
-                  data-testid="mobile-tab-unread-badge"
-                >
-                  {tab.unread > 99 ? '99+' : tab.unread}
-                </span>
-              )}
-            </div>
-            <span className="mobile-tab-label">{tab.label}</span>
+            📺 Big Screen
           </button>
-        );
-      })}
-    </nav>
+          <button
+            type="button"
+            className="secondary-button"
+            aria-current={page === 'about' ? 'page' : undefined}
+            onClick={() => {
+              setMoreOpen(false);
+              navigate('about');
+            }}
+          >
+            ℹ️ About
+          </button>
+        </div>
+      </BottomSheet>
+    </>
   );
 });

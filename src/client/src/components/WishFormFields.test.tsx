@@ -130,4 +130,35 @@ describe('WishFormFields', () => {
     fireEvent.click(removeButton);
     expect(setContacts).toHaveBeenCalledWith([]);
   });
+
+  it('displays live n/500 character counter and enforces maxLength=500', () => {
+    const { rerender } = render(
+      <WishFormFields
+        content="hello"
+        setContent={vi.fn()}
+        contacts={[]}
+        setContacts={vi.fn()}
+        wishmailEnabled={false}
+        setWishmailEnabled={vi.fn()}
+      />
+    );
+
+    const textarea = screen.getByRole('textbox', { name: /What is your wish\?/i });
+    expect(textarea).toHaveAttribute('maxLength', '500');
+    expect(screen.getByTestId('wish-char-counter')).toHaveTextContent('5/500 characters');
+
+    rerender(
+      <WishFormFields
+        content={'a'.repeat(500)}
+        setContent={vi.fn()}
+        contacts={[]}
+        setContacts={vi.fn()}
+        wishmailEnabled={false}
+        setWishmailEnabled={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('wish-char-counter')).toHaveTextContent(
+      '500/500 characters (maximum reached)'
+    );
+  });
 });

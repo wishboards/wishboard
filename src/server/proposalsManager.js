@@ -13,6 +13,29 @@ export const PII_PATTERN =
   /(@|https?:\/\/|www\.|\.(?:com|net|org)(?=$|[^a-z0-9])|(?<!\d)\d{3}[-.\s]\d{3,4}(?:[-.\s]\d{4})?(?!\d)|(?<!\w)\d{7,11}(?!\w))/i;
 
 const DISALLOWED_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const RULE_SHAPE_KEYS = [
+  'rule_type',
+  'trigger_attribute',
+  'trigger_value',
+  'target_attribute',
+  'target_value',
+];
+
+function assertProposalPayloadMatchesType(proposalType, payload, { status = 400 } = {}) {
+  if (!isPlainObject(payload)) return;
+  if (proposalType !== 'rule') {
+    const foundRuleKeys = RULE_SHAPE_KEYS.filter(
+      (k) => payload[k] !== undefined && payload[k] !== null && String(payload[k]).trim() !== ''
+    );
+    if (foundRuleKeys.length > 0) {
+      const msg = `Rule fields (${foundRuleKeys.join(', ')}) are not valid for a "${proposalType}" proposal.`;
+      throw new ProposalValidationError(msg, {
+        status,
+        errors: [{ severity: 'error', code: 'PROPOSAL_TYPE_MISMATCH', message: msg }],
+      });
+    }
+  }
+}
 const STRIPPED_PII_PROSE_KEYS = new Set([
   'wishid',
   'wish_id',
@@ -254,6 +277,7 @@ export async function updateProposalPayload(id, payload) {
     }
 
     const sanitized = sanitizeProposalPayload(payload);
+    assertProposalPayloadMatchesType(existing.proposal_type, sanitized, { status: 400 });
     const now = new Date().toISOString();
     const result = await db
       .prepare(
@@ -500,6 +524,8 @@ export async function approveProposal(id, { payloadOverride, sticker } = {}) {
       existing.proposal_type === 'sticker' && cleanSticker
         ? { ...basePayload, ...cleanSticker }
         : basePayload;
+
+    assertProposalPayloadMatchesType(existing.proposal_type, payload, { status: 422 });
 
     let promotionResult;
     if (existing.proposal_type === 'rule') {

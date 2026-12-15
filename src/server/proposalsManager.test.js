@@ -451,4 +451,38 @@ describe('proposalsManager', () => {
       src: '/assets/stickers/nonbinary.svg',
     });
   });
+
+  it('rejects editing or approving a non-rule proposal with a rule-shaped payload (#725)', async () => {
+    await pm.harvestSignals([
+      {
+        proposal_type: 'suggestion',
+        key: 'age play',
+        payload: { categoryId: 'interests', term: 'Age Play' },
+      },
+    ]);
+    const { proposals } = await pm.listProposals({ includeBelowQuorum: true });
+    const suggProp = proposals.find((p) => p.normalized_key === 'age play');
+
+    const ruleShapedPayload = {
+      rule_type: 'cross_match',
+      trigger_attribute: 'orientation',
+      trigger_value: 'gay',
+      target_attribute: 'orientation',
+      target_value: 'straight',
+    };
+
+    await expect(pm.updateProposalPayload(suggProp.id, ruleShapedPayload)).rejects.toMatchObject({
+      status: 400,
+    });
+
+    await expect(
+      pm.approveProposal(suggProp.id, { payloadOverride: ruleShapedPayload })
+    ).rejects.toMatchObject({
+      status: 422,
+    });
+
+    // Proposal must remain pending and unchanged
+    const after = await pm.getProposalById(suggProp.id);
+    expect(after.status).toBe('pending');
+  });
 });
