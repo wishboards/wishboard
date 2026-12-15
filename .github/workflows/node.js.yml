@@ -24,7 +24,7 @@ jobs:
         with:
           fetch-depth: 0 # Full history for gitleaks
       - name: Use Node.js 24.x
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 24.x
           cache: 'npm'
@@ -76,7 +76,7 @@ jobs:
         with:
           fetch-depth: 0 # Full history: better SonarQube relevancy
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
@@ -142,7 +142,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Use Node.js 24.x
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 24.x
           cache: 'npm'
