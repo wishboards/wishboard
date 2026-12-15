@@ -109,8 +109,15 @@ app.get('/api/config', async (req, res) => {
   const domainConfig = await getEffectiveEventProfile();
   const branding = await getMergedBranding();
   const liveRules = getRules();
+  const envTtl = process.env.WISH_TTL_HOURS ? Number(process.env.WISH_TTL_HOURS) : null;
+  const rawTtl =
+    Number.isFinite(envTtl) && envTtl > 0 ? envTtl : (domainConfig.wish_ttl_hours ?? null);
+  const wishTtlHours =
+    typeof rawTtl === 'number' && Number.isFinite(rawTtl) && rawTtl > 0 ? rawTtl : null;
+
   res.json({
     ...domainConfig,
+    wishTtlHours,
     rules: liveRules.length > 0 ? liveRules : domainConfig.rules || [],
     branding,
     realtimeProvider: process.env.REALTIME_PROVIDER || 'socketio',

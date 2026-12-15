@@ -7,6 +7,8 @@ import SystemOverviewSection from '../components/admin/SystemOverviewSection';
 import UserAccountsSection from '../components/admin/UserAccountsSection';
 import BrandingStudioSection from '../components/admin/BrandingStudioSection';
 import GovernanceQueueSection from '../components/admin/GovernanceQueueSection';
+import ProfileOverridesSection from '../components/admin/ProfileOverridesSection';
+import { apiClient } from '../api/client';
 
 export default function AdminPage() {
   const { user, token, login, logout } = useAuth();
@@ -154,12 +156,40 @@ export default function AdminPage() {
               />
             )}
             {activeTab === 'flags' && (
-              <FlaggedWishesSection
-                authHeader={authHeader}
-                setMessage={setMessage}
-                setError={setError}
-                refreshCounter={refreshCounter}
-              />
+              <>
+                <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={async () => {
+                      setError(null);
+                      setMessage(null);
+                      const { data, response } = await apiClient.POST(
+                        '/api/admin/wishes/prune-expired',
+                        { headers: authHeader }
+                      );
+                      if (response.status === 401) {
+                        handleSessionExpired();
+                        return;
+                      }
+                      if (response.ok && data) {
+                        setMessage(`Pruned ${data.pruned} expired wish(es).`);
+                        triggerRefresh();
+                      } else {
+                        setError('Failed to prune expired wishes.');
+                      }
+                    }}
+                  >
+                    Prune Expired Wishes
+                  </button>
+                </div>
+                <FlaggedWishesSection
+                  authHeader={authHeader}
+                  setMessage={setMessage}
+                  setError={setError}
+                  refreshCounter={refreshCounter}
+                />
+              </>
             )}
             {activeTab === 'users' && (
               <UserAccountsSection
@@ -185,13 +215,21 @@ export default function AdminPage() {
               />
             )}
             {activeTab === 'governance' && (
-              <GovernanceQueueSection
-                authHeader={authHeader}
-                setMessage={setMessage}
-                setError={setError}
-                refreshCounter={refreshCounter}
-                onSessionExpired={handleSessionExpired}
-              />
+              <>
+                <GovernanceQueueSection
+                  authHeader={authHeader}
+                  setMessage={setMessage}
+                  setError={setError}
+                  refreshCounter={refreshCounter}
+                  onSessionExpired={handleSessionExpired}
+                />
+                <ProfileOverridesSection
+                  authHeader={authHeader}
+                  setMessage={setMessage}
+                  setError={setError}
+                  onSessionExpired={handleSessionExpired}
+                />
+              </>
             )}
           </main>
         </div>

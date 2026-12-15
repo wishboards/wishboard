@@ -4,6 +4,19 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { getEventProfile } from '../configManager.js';
+
+const getConfiguredWishTtlHours = () => {
+  const envVal = process.env.WISH_TTL_HOURS ? Number(process.env.WISH_TTL_HOURS) : null;
+  if (Number.isFinite(envVal) && envVal > 0) return envVal;
+  const cfgVal = getEventProfile()?.wish_ttl_hours;
+  return typeof cfgVal === 'number' && Number.isFinite(cfgVal) && cfgVal > 0 ? cfgVal : null;
+};
+
+const computeWishExpiresAt = (ttlHours) =>
+  typeof ttlHours === 'number' && Number.isFinite(ttlHours) && ttlHours > 0
+    ? new Date(Date.now() + ttlHours * 3600_000).toISOString()
+    : null;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -205,9 +218,10 @@ router.post('/', upload.single('image'), validateBody(CreateWishInputSchema), as
   const wme = wishmail_enabled ? 1 : 0;
 
   const now = new Date().toISOString();
+  const expiresAt = computeWishExpiresAt(getConfiguredWishTtlHours());
   await db
     .prepare(
-      'INSERT INTO wishes (id, user_id, content, secret_hash, contacts, wishmail_enabled, created_at, updated_at, image_id, creator_attributes, desired_attributes, card_style) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO wishes (id, user_id, content, secret_hash, contacts, wishmail_enabled, created_at, updated_at, image_id, creator_attributes, desired_attributes, card_style, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     )
     .run(
       id,
@@ -221,7 +235,8 @@ router.post('/', upload.single('image'), validateBody(CreateWishInputSchema), as
       imageId,
       JSON.stringify(creatorAttrs),
       JSON.stringify(desiredAttrs),
-      JSON.stringify(card_style)
+      JSON.stringify(card_style),
+      expiresAt
     );
 
   logger.info('Wish created', { user_id: userId, wish_id: id });
@@ -229,6 +244,7 @@ router.post('/', upload.single('image'), validateBody(CreateWishInputSchema), as
     id,
     content: content.trim(),
     created_at: now,
+    expires_at: expiresAt,
     creator_attributes: creatorAttrs,
     desired_attributes: desiredAttrs,
     contacts: parsedContacts,
@@ -454,8 +470,8 @@ router.get('/', async (req, res) => {
   };
 
   let sql =
-    'SELECT w.id, w.content, w.creator_attributes, w.desired_attributes, w.contacts, w.wishmail_enabled, w.image_id, w.card_style FROM wishes w LEFT JOIN users u ON w.user_id = u.id WHERE w.is_active = 1 AND (u.id IS NULL OR u.is_active = 1)';
-  let args = [];
+    'SELECT w.id, w.content, w.creator_attributes, w.desired_attributes, w.contacts, w.wishmail_enabled, w.image_id, w.card_style, w.expires_at FROM wishes w LEFT JOIN users u ON w.user_id = u.id WHERE w.is_active = 1 AND (u.id IS NULL OR u.is_active = 1) AND (w.expires_at IS NULL OR w.expires_at > ?)';
+  let args = [new Date().toISOString()];
   let rankedIds;
 
   ({ sql, args, rankedIds } = await applyQuerySearch({ sql, args, query, mode: req.query.mode }));
@@ -666,6 +682,17 @@ router.post('/:id/manage', async (req, res) => {
   if (!auth) return;
   const { user, id, row } = auth;
   const { content, action } = req.body;
+
+  if (action === 'renew') {
+    const ttlHours = getConfiguredWishTtlHours() ?? 48;
+    const nextExpiresAt = computeWishExpiresAt(ttlHours);
+    const now = new Date().toISOString();
+    await db
+      .prepare('UPDATE wishes SET expires_at = ?, updated_at = ? WHERE id = ?')
+      .run(nextExpiresAt, now, id);
+    logger.info('Wish renewed by owner', { user_id: user?.id, wish_id: id });
+    return res.json({ success: true, expires_at: nextExpiresAt });
+  }
 
   if (action === 'delete') {
     await db.prepare('DELETE FROM wishmails WHERE wish_id = ?').run(id);

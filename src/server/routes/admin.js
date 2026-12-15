@@ -731,4 +731,18 @@ router.delete('/profile-overrides', requireAdmin, async (req, res, next) => {
   }
 });
 
+router.post('/wishes/prune-expired', requireAdmin, async (req, res, next) => {
+  try {
+    const now = new Date().toISOString();
+    const result = await db
+      .prepare('DELETE FROM wishes WHERE expires_at IS NOT NULL AND expires_at <= ?')
+      .run(now);
+    const pruned = Number(result?.changes ?? 0);
+    logger.info('Admin pruned expired wishes', { admin_user_id: req.user.id, pruned });
+    res.json({ success: true, pruned });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
