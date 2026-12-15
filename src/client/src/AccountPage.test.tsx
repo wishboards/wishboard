@@ -838,10 +838,44 @@ describe('AccountPage', () => {
     expect(inputs).toHaveLength(2);
 
     // Delete contact method
-    const deleteBtns = screen.getAllByRole('button', { name: 'X' });
+    const deleteBtns = screen.getAllByRole('button', { name: /Remove contact method/i });
     fireEvent.click(deleteBtns[0]);
     const remainingInputs = screen.getAllByPlaceholderText('Username, number, etc.');
     expect(remainingInputs).toHaveLength(1);
+  });
+
+  it('uses only active event profile contact methods and omits FetLife under professional profile (#712)', async () => {
+    const origConfig = (globalThis as Record<string, unknown>).__WISHBOARD_CONFIG__;
+    (globalThis as Record<string, unknown>).__WISHBOARD_CONFIG__ = {
+      profile: 'professional',
+      contact_methods: ['LinkedIn', 'Email', 'Phone'],
+      categories: [],
+    };
+    useAuthMock.mockReturnValue({
+      user: {
+        id: 'u1',
+        username: 'profuser',
+        role: 'user',
+        contacts: [{ type: 'LinkedIn', value: 'in/profuser' }],
+      },
+      token: 'fake-token',
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+      refreshUser: vi.fn(),
+    });
+
+    try {
+      render(<AccountPage />);
+      await waitFor(() => expect(screen.queryByText(/Loading/i)).not.toBeInTheDocument());
+      fireEvent.click(screen.getByRole('tab', { name: 'Identity & Match' }));
+
+      const select = screen.getByRole('combobox');
+      expect(select).toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: 'FetLife' })).not.toBeInTheDocument();
+    } finally {
+      (globalThis as Record<string, unknown>).__WISHBOARD_CONFIG__ = origConfig;
+    }
   });
 
   it('allows toggling default wishmail checkbox', async () => {

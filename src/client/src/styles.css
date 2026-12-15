@@ -1755,14 +1755,15 @@ button:hover {
   margin-top: 16px;
 }
 
-@media (max-width: 800px) {
+/* Breakpoint scale: mobile <768px | tablet/kiosk 768px–1023px | desktop >=1024px */
+@media (max-width: 767px) {
   .wish-editor-layout {
     display: flex;
     flex-direction: column-reverse;
   }
 }
 
-@media (min-width: 801px) {
+@media (min-width: 768px) {
   .wish-editor-layout {
     grid-template-columns: 1fr 400px;
   }
@@ -1819,7 +1820,8 @@ table.responsive-table td {
     left: 0;
     right: 0;
     height: 64px;
-    background: #ffffff;
+    background: var(--wb-bg-surface, #ffffff);
+    border-top: 1px solid var(--wb-border-subtle, rgba(0, 0, 0, 0.1));
     box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
     z-index: 1000;
     justify-content: space-around;
@@ -1831,7 +1833,7 @@ table.responsive-table td {
     flex: 1;
     background: none;
     border: none;
-    color: #64748b;
+    color: var(--wb-text-muted, #64748b);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1848,7 +1850,7 @@ table.responsive-table td {
   }
 
   .mobile-tab-button.active {
-    color: #1a73e8;
+    color: var(--wb-accent, #1a73e8);
   }
 
   .mobile-tab-button.active .mobile-tab-icon {
@@ -1879,7 +1881,8 @@ table.responsive-table td {
   }
 
   .hamburger-content {
-    background: white;
+    background: var(--wb-bg-surface, white);
+    color: var(--wb-text-primary, #0f172a);
     width: 100%;
     border-radius: 20px 20px 0 0;
     padding: 24px;

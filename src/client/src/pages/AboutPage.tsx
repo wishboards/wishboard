@@ -21,8 +21,8 @@ export default function AboutPage() {
           information stays private.
         </li>
         <li>
-          <strong>Smart Matchmaking:</strong> Automatically filter and find wishes based on gender
-          and orientation preferences.
+          <strong>Smart Matchmaking:</strong> Automatically filter and find wishes using this
+          event&apos;s matching categories and rules.
         </li>
         <li>
           <strong>Big Screen Mode:</strong> Cycle through active wishes automatically like a
@@ -33,6 +33,14 @@ export default function AboutPage() {
           continue seamlessly on your phone.
         </li>
       </ul>
+
+      <h2>Data Retention &amp; Wish Removal</h2>
+      <p>
+        Wishes and messages are stored on the event&apos;s Wishboard instance. You can edit or
+        delete your wish at any time using your saved manage link/passphrase (or from{' '}
+        <a href="#account">My Account</a> if signed in). To request removal of another wish, use the
+        Flag button on the wish card or speak with an event organiser.
+      </p>
 
       <h2>Open Source</h2>
       <p>

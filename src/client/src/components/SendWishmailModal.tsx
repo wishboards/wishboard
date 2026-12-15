@@ -94,6 +94,18 @@ export default function SendWishmailModal({ wishId, onClose }: Readonly<SendWish
                 addButtonLabel="+ Add Return Contact"
                 removeButtonAriaLabel={() => 'X'}
               />
+              {contacts.every((c) => !c.value.trim()) && (
+                <p
+                  data-testid="unanswerable-wishmail-nudge"
+                  style={{
+                    margin: '8px 0 0',
+                    fontSize: '0.84rem',
+                    color: 'var(--wb-text-warning, #f59e0b)',
+                  }}
+                >
+                  Without a return contact, the recipient won&apos;t be able to reply to you.
+                </p>
+              )}
             </fieldset>
 
             <div className="kiosk-modal-actions">

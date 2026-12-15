@@ -10,6 +10,7 @@ import { apiClient, bearerHeader } from '../api/client';
 import AiSuggestionBadge from '../components/AiSuggestionBadge';
 import AiSuggestionModal from '../components/AiSuggestionModal';
 import { useWishSuggestionsRealtime } from '../hooks/useWishSuggestionsRealtime';
+import ConfirmDialog from '../components/common/ConfirmDialog';
 
 function formatAttributeMapToStrings(
   attrs?: Record<string, string[] | string>
@@ -96,6 +97,7 @@ export default function ManageWishPage() {
   const [newPassphrase, setNewPassphrase] = useState(initialParams.secret);
   const [error, setError] = useState<string | null>(initialParams.initialError);
   const [message, setMessage] = useState<string | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [pendingSuggestionsCount, setPendingSuggestionsCount] = useState(0);
   const [showAiModal, setShowAiModal] = useState(false);
 
@@ -222,9 +224,14 @@ export default function ManageWishPage() {
     }
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (!wish) return;
-    if (!confirm('Are you sure you want to delete this wish?')) return;
+    setShowDeleteConfirm(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!wish) return;
+    setShowDeleteConfirm(false);
     setError(null);
     setMessage(null);
 
@@ -511,6 +518,16 @@ export default function ManageWishPage() {
           }}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        title="Delete Wish"
+        message="Are you sure you want to delete this wish?"
+        confirmLabel="Delete"
+        danger={true}
+        onConfirm={confirmDelete}
+        onCancel={() => setShowDeleteConfirm(false)}
+      />
     </section>
   );
 }
