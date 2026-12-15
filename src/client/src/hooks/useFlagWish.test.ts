@@ -1,64 +1,70 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import useFlagWish from './useFlagWish';
 
 describe('useFlagWish', () => {
-  let confirmSpy: any;
-  let alertSpy: any;
   let fetchSpy: any;
   let onSuccessMock: any;
+  let onErrorMock: any;
 
   beforeEach(() => {
-    confirmSpy = vi.spyOn(globalThis.window, 'confirm').mockImplementation(() => true);
-    alertSpy = vi.spyOn(globalThis.window, 'alert').mockImplementation(() => {});
     fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true } as any);
     onSuccessMock = vi.fn();
+    onErrorMock = vi.fn();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('aborts if user cancels confirmation', async () => {
-    confirmSpy.mockReturnValue(false);
-    const { result } = renderHook(() => useFlagWish(onSuccessMock));
-    await result.current('wish-123');
+  it('aborts if user cancels confirmation', () => {
+    const { result } = renderHook(() => useFlagWish(onSuccessMock, onErrorMock));
+    act(() => result.current.requestFlag('wish-123'));
+    expect(result.current.pendingFlagId).toBe('wish-123');
 
-    expect(confirmSpy).toHaveBeenCalledWith(
-      'Are you sure you want to flag this wish as inappropriate?'
-    );
+    act(() => result.current.cancelFlag());
+    expect(result.current.pendingFlagId).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(onSuccessMock).not.toHaveBeenCalled();
   });
 
   it('calls fetch and onSuccess when confirmed and successful', async () => {
-    const { result } = renderHook(() => useFlagWish(onSuccessMock));
-    await result.current('wish-456');
+    const { result } = renderHook(() => useFlagWish(onSuccessMock, onErrorMock));
+    act(() => result.current.requestFlag('wish-456'));
+    await act(async () => {
+      await result.current.confirmFlag();
+    });
 
-    expect(confirmSpy).toHaveBeenCalled();
     expect(fetchSpy).toHaveBeenCalledWith('/api/wishes/wish-456/flag', { method: 'POST' });
     expect(onSuccessMock).toHaveBeenCalledWith('wish-456');
+    expect(result.current.flagNotice).toMatch(/flagged for organiser review/i);
   });
 
-  it('alerts error if response is not ok', async () => {
+  it('calls onError if response is not ok', async () => {
     fetchSpy.mockResolvedValue({ ok: false } as any);
 
-    const { result } = renderHook(() => useFlagWish(onSuccessMock));
-    await result.current('wish-789');
+    const { result } = renderHook(() => useFlagWish(onSuccessMock, onErrorMock));
+    act(() => result.current.requestFlag('wish-789'));
+    await act(async () => {
+      await result.current.confirmFlag();
+    });
 
     expect(fetchSpy).toHaveBeenCalled();
     expect(onSuccessMock).not.toHaveBeenCalled();
-    expect(alertSpy).toHaveBeenCalledWith('Failed to flag the wish.');
+    expect(onErrorMock).toHaveBeenCalledWith('Failed to flag the wish.');
   });
 
-  it('alerts error if fetch throws', async () => {
+  it('calls onError if fetch throws', async () => {
     fetchSpy.mockRejectedValue(new Error('Network error'));
 
-    const { result } = renderHook(() => useFlagWish(onSuccessMock));
-    await result.current('wish-999');
+    const { result } = renderHook(() => useFlagWish(onSuccessMock, onErrorMock));
+    act(() => result.current.requestFlag('wish-999'));
+    await act(async () => {
+      await result.current.confirmFlag();
+    });
 
     expect(fetchSpy).toHaveBeenCalled();
     expect(onSuccessMock).not.toHaveBeenCalled();
-    expect(alertSpy).toHaveBeenCalledWith('Network error');
+    expect(onErrorMock).toHaveBeenCalledWith('Network error');
   });
 });

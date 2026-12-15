@@ -1130,5 +1130,27 @@ describe('Wish creation, claim, and management API edge cases', () => {
         role: ['Switch'],
       });
     });
+
+    it('supports limit and offset pagination with X-Total-Count and X-Has-More headers (#703)', async () => {
+      for (let i = 1; i <= 3; i += 1) {
+        await request(app)
+          .post('/api/wishes')
+          .send({ content: `Paginated wish ${i}` });
+      }
+
+      const page1 = await request(app)
+        .get('/api/wishes')
+        .query({ limit: 2, offset: 0, ignore_attributes: 1 });
+      expect(page1.status).toBe(200);
+      expect(page1.body).toHaveLength(2);
+      expect(Number(page1.headers['x-total-count'])).toBeGreaterThanOrEqual(3);
+      expect(page1.headers['x-has-more']).toBe('true');
+
+      const page2 = await request(app)
+        .get('/api/wishes')
+        .query({ limit: 2, offset: 2, ignore_attributes: 1 });
+      expect(page2.status).toBe(200);
+      expect(page2.body.length).toBeGreaterThanOrEqual(1);
+    });
   });
 });

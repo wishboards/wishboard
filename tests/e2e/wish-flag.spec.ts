@@ -24,11 +24,8 @@ test.describe('Wish Flagging & Admin Moderation E2E Tests', () => {
     await expect(wishCard).toBeVisible();
 
     // 3. Flag the wish
-    page.once('dialog', async (dialog) => {
-      expect(dialog.message()).toContain('flag this wish');
-      await dialog.accept();
-    });
     await wishCard.locator('.flag-wish-btn').click();
+    await page.getByRole('button', { name: 'Flag Wish' }).click();
 
     // After flagging, card should disappear from search
     await expect(wishCard).not.toBeVisible();

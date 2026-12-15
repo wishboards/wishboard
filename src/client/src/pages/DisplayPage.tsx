@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import WishCard from '../components/WishCard';
 import useFlagWish from '../hooks/useFlagWish';
+import ConfirmDialog from '../components/common/ConfirmDialog';
 import SendWishmailModal from '../components/SendWishmailModal';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { useEventProfile } from '../EventProfileContext';
@@ -131,8 +132,16 @@ export default function DisplayPage({ onEnterKiosk, isKiosk, title }: DisplayPag
     return () => observer.disconnect();
   }, [isKiosk, wishes]);
 
-  const handleFlag = useFlagWish((id) =>
-    setWishes((prev) => prev.filter((wish) => wish.id !== id))
+  const {
+    pendingFlagId,
+    flagReason,
+    setFlagReason,
+    requestFlag: handleFlag,
+    confirmFlag,
+    cancelFlag,
+  } = useFlagWish(
+    (id) => setWishes((prev) => prev.filter((wish) => wish.id !== id)),
+    (msg) => setError(msg)
   );
 
   const displayWishes = useMemo(() => {
@@ -236,6 +245,20 @@ export default function DisplayPage({ onEnterKiosk, isKiosk, title }: DisplayPag
       )}
 
       {mailWishId && <SendWishmailModal wishId={mailWishId} onClose={() => setMailWishId(null)} />}
+
+      <ConfirmDialog
+        isOpen={pendingFlagId !== null}
+        title="Flag Wish"
+        message="Flagging hides this wish from your view and sends it to an event organiser for review."
+        confirmLabel="Flag Wish"
+        danger={true}
+        optionalInputLabel="Reason (optional)"
+        optionalInputPlaceholder="e.g. spam, harassment, off-topic"
+        inputValue={flagReason}
+        onInputChange={setFlagReason}
+        onConfirm={confirmFlag}
+        onCancel={cancelFlag}
+      />
     </section>
   );
 }

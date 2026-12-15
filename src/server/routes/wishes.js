@@ -480,7 +480,21 @@ router.get('/', async (req, res) => {
     }));
   }
 
-  sql += ' ORDER BY w.created_at DESC LIMIT 50';
+  const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+  const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
+
+  let totalCount = null;
+  if (ignoreAttributes) {
+    const countSql = sql.replace(
+      /^SELECT\s+[\s\S]*?\s+FROM\s+wishes\s+w\s+LEFT\s+JOIN/i,
+      'SELECT COUNT(*) as total FROM wishes w LEFT JOIN'
+    );
+    const countRow = await db.prepare(countSql).get(...args);
+    totalCount = Number(countRow?.total ?? 0);
+  }
+
+  sql += ' ORDER BY w.created_at DESC LIMIT ? OFFSET ?';
+  args.push(limit, offset);
 
   const rows = await db.prepare(sql).all(...args);
 
@@ -494,6 +508,12 @@ router.get('/', async (req, res) => {
       (a, b) => (rankOrder.get(a.id) ?? Infinity) - (rankOrder.get(b.id) ?? Infinity)
     );
   }
+  const hasMore = totalCount !== null ? offset + rows.length < totalCount : rows.length === limit;
+  if (totalCount !== null) {
+    res.set('X-Total-Count', String(totalCount));
+  }
+  res.set('X-Has-More', String(hasMore));
+
   res.json(
     filtered.map((wish) => ({
       id: wish.id,

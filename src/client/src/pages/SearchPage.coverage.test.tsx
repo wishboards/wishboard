@@ -95,8 +95,6 @@ describe('SearchPage Coverage', () => {
       };
     });
 
-    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
-
     render(<SearchPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 
@@ -104,6 +102,7 @@ describe('SearchPage Coverage', () => {
 
     const deleteBtn = screen.getByTitle('Admin Delete Wish');
     fireEvent.click(deleteBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(screen.queryByText('Test Wish')).not.toBeInTheDocument());
   });
@@ -128,9 +127,6 @@ describe('SearchPage Coverage', () => {
       };
     });
 
-    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
-    const alertSpy = vi.spyOn(globalThis, 'alert').mockImplementation(() => {});
-
     render(<SearchPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 
@@ -138,8 +134,9 @@ describe('SearchPage Coverage', () => {
 
     const deleteBtn = screen.getByTitle('Admin Delete Wish');
     fireEvent.click(deleteBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
-    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('Failed to delete wish.'));
+    await waitFor(() => expect(screen.getByText('Failed to delete wish.')).toBeInTheDocument());
   });
 
   it('handles admin delete exception', async () => {
@@ -162,9 +159,6 @@ describe('SearchPage Coverage', () => {
       };
     });
 
-    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
-    const alertSpy = vi.spyOn(globalThis, 'alert').mockImplementation(() => {});
-
     render(<SearchPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 
@@ -172,8 +166,9 @@ describe('SearchPage Coverage', () => {
 
     const deleteBtn = screen.getByTitle('Admin Delete Wish');
     fireEvent.click(deleteBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
-    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('Error deleting wish.'));
+    await waitFor(() => expect(screen.getByText('Error deleting wish.')).toBeInTheDocument());
   });
 
   it('aborts admin delete if unconfirmed', async () => {
@@ -196,8 +191,6 @@ describe('SearchPage Coverage', () => {
       };
     });
 
-    vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
-
     render(<SearchPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 
@@ -205,6 +198,7 @@ describe('SearchPage Coverage', () => {
 
     const deleteBtn = screen.getByTitle('Admin Delete Wish');
     fireEvent.click(deleteBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     await delay(10);
     expect(screen.getByText('Test Wish')).toBeInTheDocument();
