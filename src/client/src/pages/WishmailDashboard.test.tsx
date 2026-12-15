@@ -151,4 +151,77 @@ describe('WishmailDashboard', () => {
       expect(screen.queryByRole('button', { name: 'Mark as Read' })).not.toBeInTheDocument();
     });
   });
+
+  it('supports mark-read, delete, and return-contact copy in aggregate inbox', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(globalThis.navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    globalThis.window.location.hash = '#wishmail-dashboard';
+    const longContent = 'A'.repeat(90);
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        unreadCount: 1,
+        wishes: [
+          {
+            wish_id: 'w1',
+            wish_content: longContent,
+            wish_created_at: '2026-01-01T00:00:00Z',
+            unread_count: 1,
+            messages: [
+              {
+                id: 'm1',
+                wish_id: 'w1',
+                content: 'Aggregate msg',
+                return_contacts: [
+                  { type: 'Email', value: 'a@example.com' },
+                  { type: 'Phone', value: '555-0100' },
+                ],
+                sender_id: null,
+                read: false,
+                created_at: '2026-01-01T01:00:00Z',
+              },
+            ],
+          },
+        ],
+      }),
+    });
+
+    render(<WishmailDashboard />);
+
+    await waitFor(() => expect(screen.getByText('Aggregate msg')).toBeInTheDocument());
+    expect(screen.getByText(`${'A'.repeat(80)}…`)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'a@example.com' })).toHaveAttribute(
+      'href',
+      'mailto:a@example.com'
+    );
+    expect(screen.getByRole('link', { name: '555-0100' })).toHaveAttribute('href', 'tel:555-0100');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Email contact' }));
+    expect(writeText).toHaveBeenCalledWith('a@example.com');
+
+    mockFetch.mockResolvedValueOnce({ ok: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as Read' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Mark as Read' })).not.toBeInTheDocument()
+    );
+
+    mockFetch.mockResolvedValueOnce({ ok: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('dialog').querySelector('button:last-child')!);
+    await waitFor(() => expect(screen.queryByText('Aggregate msg')).not.toBeInTheDocument());
+  });
+
+  it('shows error when aggregate inbox fetch fails', async () => {
+    globalThis.window.location.hash = '#wishmail-dashboard';
+    mockFetch.mockResolvedValueOnce({ ok: false });
+
+    render(<WishmailDashboard />);
+    await waitFor(() =>
+      expect(screen.getByText('Unable to load your Wishmail inbox.')).toBeInTheDocument()
+    );
+  });
 });
