@@ -14,10 +14,10 @@ describe('EnterWishPage Coverage', () => {
 
     render(<EnterWishPage />);
 
-    const genderInput = screen.getByLabelText(/Creator Genders?.*\(anonymous only\)/i);
+    const genderInput = screen.getByLabelText(/About you: Genders?.*\(optional\)/i);
     fireEvent.change(genderInput, { target: { value: 'man, non-binary ' } });
 
-    const orientationInput = screen.getByLabelText(/Creator Orientations?.*\(anonymous only\)/i);
+    const orientationInput = screen.getByLabelText(/About you: Orientations?.*\(optional\)/i);
     fireEvent.change(orientationInput, { target: { value: ' gay, queer ' } });
 
     // Check if the preview card reflects the mapped array

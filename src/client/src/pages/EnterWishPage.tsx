@@ -247,6 +247,8 @@ export default function EnterWishPage() {
   const [wishmailEnabled, setWishmailEnabled] = useState(() => user?.wishmail_enabled || false);
   const [isOverflowing, setIsOverflowing] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [copiedField, setCopiedField] = useState<'id' | 'secret' | 'link' | null>(null);
+  const qrContainerRef = React.useRef<HTMLDivElement | null>(null);
   const [imageBlob, setImageBlob] = useState<Blob | null>(null);
   const [showScanner, setShowScanner] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -436,6 +438,29 @@ export default function EnterWishPage() {
     };
   }, [previewImageUrl]);
 
+  const handleCopy = async (text: string, field: 'id' | 'secret' | 'link') => {
+    try {
+      await globalThis.navigator?.clipboard?.writeText(text);
+      setCopiedField(field);
+      globalThis.setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 2000);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
+  const handleDownloadQr = () => {
+    const svg = qrContainerRef.current?.querySelector('svg');
+    if (!svg || !result) return;
+    const serialized = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `wish-${result.id}-recovery.svg`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const previewWish = {
     id: 'preview',
     content: content || 'Your wish text will appear here',
@@ -562,193 +587,221 @@ export default function EnterWishPage() {
             isOverflowing={isOverflowing}
           />
 
-          <div
-            style={{
-              margin: '16px 0',
-              padding: '16px',
-              background: 'var(--wb-bg-surface, rgba(30, 41, 59, 0.78))',
-              borderRadius: '8px',
-              border: '1px solid var(--wb-border-subtle, rgba(255, 255, 255, 0.12))',
-              color: 'var(--wb-text-primary, #f8fafc)',
-              textAlign: 'center',
-            }}
-          >
-            {renderUploadSection()}
-          </div>
-
-          {token ? (
-            <div className="note-box">
-              <div className="label-with-info">
-                <p style={{ margin: 0 }}>
-                  Your account identity attributes are applied automatically to this wish.
-                </p>
-                <InfoToggle>
-                  Any genders, orientations, or roles you set on your Account page are implicitly
-                  used to match you with compatible fulfillers.
-                </InfoToggle>
-              </div>
+          {hasConflicts && (
+            <div className="message error" style={{ marginBottom: '12px' }}>
+              Please resolve the attribute conflicts highlighted below before submitting.
             </div>
-          ) : (
-            <>
-              <div style={{ display: 'grid', gap: '8px' }}>
-                <div className="label-with-info">
-                  <label htmlFor="passphrase">Optional passphrase</label>
-                  <InfoToggle>
-                    This allows you to edit or delete your wish later. Leave it blank and we'll
-                    automatically generate a secure, memorable code phrase for you!
-                  </InfoToggle>
-                </div>
-                <PassphraseInput
-                  id="passphrase"
-                  value={passphrase}
-                  onChange={setPassphrase}
-                  placeholder="Leave blank for automatic code phrase"
-                />
-              </div>
-              {isMobile ? (
-                <MobileAttributeTrigger
-                  title="Creator Attributes"
-                  icon="👤"
-                  count={creatorCount}
-                  onClick={() => setActiveSheet('creator')}
-                />
-              ) : (
-                <div className="desktop-attribute-controls desktop-only">
-                  {categories.map((cat) => {
-                    const suggs = cat.suggestions || [];
-                    return (
-                      <label key={cat.id}>
-                        Creator {cat.label}s (anonymous only)
-                        <AttributeInput
-                          category={cat.id}
-                          value={creatorAttributes[cat.id] || ''}
-                          onChange={(val) =>
-                            setCreatorAttributes((prev) => ({ ...prev, [cat.id]: val }))
-                          }
-                          placeholder={
-                            suggs.length > 0 ? `e.g. ${suggs.slice(0, 2).join(', ')}` : ''
-                          }
-                          suggestions={suggs}
-                          warning={getConflictWarning(creatorConflicts, cat.id)}
-                        />
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-            </>
           )}
 
-          {isMobile ? (
-            <MobileAttributeTrigger
-              title="Desired Attributes"
-              icon="🎯"
-              count={desiredCount}
-              countLabel={desiredCount > 0 ? `${desiredCount} required` : 'Any'}
-              style={{ margin: '16px 0' }}
-              onClick={() => setActiveSheet('desired')}
-            />
-          ) : (
-            <>
-              <div
-                className="advanced-criteria-toggle desktop-only"
-                style={{ margin: '24px 0 16px 0' }}
-              >
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => setShowAdvanced(!showAdvanced)}
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                  }}
-                >
-                  <span>{showAdvanced ? 'Hide' : 'Show'} Advanced Match Criteria</span>
-                  <span>{showAdvanced ? '▲' : '▼'}</span>
-                </button>
-                {!showAdvanced && (
-                  <p
-                    style={{
-                      fontSize: '0.85rem',
-                      color: '#64748b',
-                      marginTop: '8px',
-                      textAlign: 'center',
-                    }}
-                  >
-                    By default, we smartly guess who you want to match with based on your own
-                    identity. Open this to set strict requirements for who can view this wish.
-                  </p>
-                )}
-              </div>
+          <button type="submit" disabled={hasConflicts} style={{ marginBottom: '16px' }}>
+            Submit Wish
+          </button>
 
-              {showAdvanced && (
-                <fieldset
-                  className="desktop-only"
-                  style={{
-                    border: '1px solid var(--wb-border-subtle, rgba(255, 255, 255, 0.12))',
-                    borderRadius: '12px',
-                    padding: '16px',
-                    background: 'var(--wb-bg-surface, rgba(30, 41, 59, 0.78))',
-                    color: 'var(--wb-text-primary, #f8fafc)',
-                    marginBottom: '16px',
-                  }}
-                >
-                  <legend
-                    style={{
-                      fontWeight: 600,
-                      padding: '0 8px',
-                      color: 'var(--wb-text-primary, #f8fafc)',
-                    }}
-                  >
-                    Advanced Match Criteria
-                  </legend>
-                  <div style={{ display: 'grid', gap: '12px' }}>
-                    {categories.map((cat, idx) => {
+          <fieldset
+            style={{
+              border: '1px solid var(--wb-border-subtle, rgba(255, 255, 255, 0.12))',
+              borderRadius: '12px',
+              padding: '16px',
+              marginBottom: '16px',
+            }}
+          >
+            <legend style={{ fontWeight: 600, padding: '0 8px' }}>
+              Optional Details (Photo, Passphrase &amp; Matching)
+            </legend>
+
+            <div
+              style={{
+                margin: '16px 0',
+                padding: '16px',
+                background: 'var(--wb-bg-surface, rgba(30, 41, 59, 0.78))',
+                borderRadius: '8px',
+                border: '1px solid var(--wb-border-subtle, rgba(255, 255, 255, 0.12))',
+                color: 'var(--wb-text-primary, #f8fafc)',
+                textAlign: 'center',
+              }}
+            >
+              {renderUploadSection()}
+            </div>
+
+            {token ? (
+              <div className="note-box">
+                <div className="label-with-info">
+                  <p style={{ margin: 0 }}>
+                    Your account identity attributes are applied automatically to this wish.
+                  </p>
+                  <InfoToggle>
+                    Any genders, orientations, or roles you set on your Account page are implicitly
+                    used to match you with compatible fulfillers.
+                  </InfoToggle>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div style={{ display: 'grid', gap: '8px' }}>
+                  <div className="label-with-info">
+                    <label htmlFor="passphrase">Optional passphrase</label>
+                    <InfoToggle>
+                      This allows you to edit or delete your wish later. Leave it blank and we'll
+                      automatically generate a secure, memorable code phrase for you!
+                    </InfoToggle>
+                  </div>
+                  <PassphraseInput
+                    id="passphrase"
+                    value={passphrase}
+                    onChange={setPassphrase}
+                    placeholder="Leave blank for automatic code phrase"
+                  />
+                </div>
+                {isMobile ? (
+                  <MobileAttributeTrigger
+                    title="About you (optional)"
+                    icon="👤"
+                    count={creatorCount}
+                    countLabel={
+                      creatorConflicts.length > 0
+                        ? `${creatorConflicts.length} conflict(s)`
+                        : undefined
+                    }
+                    onClick={() => setActiveSheet('creator')}
+                  />
+                ) : (
+                  <div className="desktop-attribute-controls desktop-only">
+                    {categories.map((cat) => {
                       const suggs = cat.suggestions || [];
                       return (
-                        <div
-                          key={cat.id}
-                          style={{ display: 'grid', gap: '8px', marginTop: idx > 0 ? '12px' : '0' }}
-                        >
-                          <div className="label-with-info">
-                            <label htmlFor={`desired-${cat.id}`}>
-                              Strictly required {cat.label}s
-                            </label>
-                            <InfoToggle>
-                              Only users with these {cat.label}s will be able to see this wish.
-                            </InfoToggle>
-                          </div>
+                        <label key={cat.id}>
+                          About you: {cat.label}s (optional)
                           <AttributeInput
-                            id={`desired-${cat.id}`}
                             category={cat.id}
-                            value={desiredAttributes[cat.id] || ''}
+                            value={creatorAttributes[cat.id] || ''}
                             onChange={(val) =>
-                              setDesiredAttributes((prev) => ({ ...prev, [cat.id]: val }))
+                              setCreatorAttributes((prev) => ({ ...prev, [cat.id]: val }))
                             }
                             placeholder={
                               suggs.length > 0 ? `e.g. ${suggs.slice(0, 2).join(', ')}` : ''
                             }
                             suggestions={suggs}
-                            warning={getConflictWarning(desiredConflicts, cat.id)}
+                            warning={getConflictWarning(creatorConflicts, cat.id)}
                           />
-                        </div>
+                        </label>
                       );
                     })}
                   </div>
-                </fieldset>
-              )}
-            </>
-          )}
-          {hasConflicts && (
-            <div className="message error" style={{ marginBottom: '12px' }}>
-              Please resolve the attribute conflicts highlighted above before submitting.
-            </div>
-          )}
-          <button type="submit" disabled={hasConflicts}>
-            Submit Wish
-          </button>
+                )}
+              </>
+            )}
+
+            {isMobile ? (
+              <MobileAttributeTrigger
+                title="Who should see this? (optional)"
+                icon="🎯"
+                count={desiredCount}
+                countLabel={
+                  desiredConflicts.length > 0
+                    ? `${desiredConflicts.length} conflict(s)`
+                    : desiredCount > 0
+                      ? `${desiredCount} required`
+                      : 'Any'
+                }
+                style={{ margin: '16px 0' }}
+                onClick={() => setActiveSheet('desired')}
+              />
+            ) : (
+              <>
+                <div
+                  className="advanced-criteria-toggle desktop-only"
+                  style={{ margin: '24px 0 16px 0' }}
+                >
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => setShowAdvanced(!showAdvanced)}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <span>{showAdvanced ? 'Hide' : 'Show'} Advanced Match Criteria</span>
+                    <span>{showAdvanced ? '▲' : '▼'}</span>
+                  </button>
+                  {!showAdvanced && (
+                    <p
+                      style={{
+                        fontSize: '0.85rem',
+                        color: '#64748b',
+                        marginTop: '8px',
+                        textAlign: 'center',
+                      }}
+                    >
+                      By default, we smartly guess who you want to match with based on your own
+                      identity. Open this to set strict requirements for who can view this wish.
+                    </p>
+                  )}
+                </div>
+
+                {showAdvanced && (
+                  <fieldset
+                    className="desktop-only"
+                    style={{
+                      border: '1px solid var(--wb-border-subtle, rgba(255, 255, 255, 0.12))',
+                      borderRadius: '12px',
+                      padding: '16px',
+                      background: 'var(--wb-bg-surface, rgba(30, 41, 59, 0.78))',
+                      color: 'var(--wb-text-primary, #f8fafc)',
+                      marginBottom: '16px',
+                    }}
+                  >
+                    <legend
+                      style={{
+                        fontWeight: 600,
+                        padding: '0 8px',
+                        color: 'var(--wb-text-primary, #f8fafc)',
+                      }}
+                    >
+                      Who should see this? (Advanced Match Criteria)
+                    </legend>
+                    <div style={{ display: 'grid', gap: '12px' }}>
+                      {categories.map((cat, idx) => {
+                        const suggs = cat.suggestions || [];
+                        return (
+                          <div
+                            key={cat.id}
+                            style={{
+                              display: 'grid',
+                              gap: '8px',
+                              marginTop: idx > 0 ? '12px' : '0',
+                            }}
+                          >
+                            <div className="label-with-info">
+                              <label htmlFor={`desired-${cat.id}`}>Only show to {cat.label}s</label>
+                              <InfoToggle>
+                                Only users with these {cat.label}s will be able to see this wish.
+                              </InfoToggle>
+                            </div>
+                            <AttributeInput
+                              id={`desired-${cat.id}`}
+                              category={cat.id}
+                              value={desiredAttributes[cat.id] || ''}
+                              onChange={(val) =>
+                                setDesiredAttributes((prev) => ({ ...prev, [cat.id]: val }))
+                              }
+                              placeholder={
+                                suggs.length > 0 ? `e.g. ${suggs.slice(0, 2).join(', ')}` : ''
+                              }
+                              suggestions={suggs}
+                              warning={getConflictWarning(desiredConflicts, cat.id)}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                )}
+              </>
+            )}
+          </fieldset>
         </form>
 
         <WishPreview
@@ -779,10 +832,66 @@ export default function EnterWishPage() {
           )}
           {result.secret && (
             <>
+              <div
+                role="alert"
+                data-testid="anonymous-lose-it-warning"
+                style={{
+                  margin: '12px auto',
+                  padding: '12px 16px',
+                  maxWidth: '520px',
+                  borderRadius: '8px',
+                  border: '1px solid #f59e0b',
+                  background: 'rgba(245, 158, 11, 0.14)',
+                  textAlign: 'left',
+                  fontSize: '0.92rem',
+                }}
+              >
+                <strong>Save your Wish ID and passphrase now.</strong> There is no email or password
+                reset — if you lose them, you cannot edit or delete this wish.
+              </div>
               <p>
                 Your passphrase is: <strong>{result.secret}</strong>
               </p>
-              <div style={{ margin: '16px 0' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '8px',
+                  justifyContent: 'center',
+                  flexWrap: 'wrap',
+                  margin: '12px 0',
+                }}
+              >
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => handleCopy(result.id, 'id')}
+                >
+                  {copiedField === 'id' ? 'Copied ID!' : 'Copy ID'}
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => handleCopy(result.secret!, 'secret')}
+                >
+                  {copiedField === 'secret' ? 'Copied Passphrase!' : 'Copy Passphrase'}
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() =>
+                    handleCopy(
+                      `${globalThis.location.origin}${globalThis.location.pathname}#manage-wish?id=${result.id}&secret=${encodeURIComponent(result.secret!)}`,
+                      'link'
+                    )
+                  }
+                >
+                  {copiedField === 'link' ? 'Copied Link!' : 'Copy Manage Link'}
+                </button>
+                <button type="button" className="secondary-button" onClick={handleDownloadQr}>
+                  Save QR Card
+                </button>
+              </div>
+              <div ref={qrContainerRef} style={{ margin: '16px 0' }}>
                 <QRCodeSVG
                   value={`${globalThis.location.origin}${globalThis.location.pathname}#manage-wish?id=${result.id}&secret=${encodeURIComponent(result.secret)}`}
                   size={150}

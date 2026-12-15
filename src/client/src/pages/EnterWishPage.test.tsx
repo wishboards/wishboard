@@ -207,7 +207,7 @@ describe('EnterWishPage', () => {
     fireEvent.click(toggle);
 
     // Now visible
-    expect(screen.getByText(/Strictly required genders/i)).toBeInTheDocument();
+    expect(screen.getByText(/Only show to genders/i)).toBeInTheDocument();
   });
 
   it('allows uploading a handwritten wish image', async () => {
@@ -510,7 +510,7 @@ describe('EnterWishPage', () => {
     render(<EnterWishPage />);
 
     // Check creator attributes trigger pill
-    const creatorPill = screen.getByRole('button', { name: /Creator Attributes, 0 selected/i });
+    const creatorPill = screen.getByRole('button', { name: /About you \(optional\), 0 selected/i });
     expect(creatorPill).toBeInTheDocument();
 
     // Open creator attributes bottom sheet
@@ -528,11 +528,11 @@ describe('EnterWishPage', () => {
 
     // Pill now reflects 1 selected
     expect(
-      screen.getByRole('button', { name: /Creator Attributes, 1 selected/i })
+      screen.getByRole('button', { name: /About you \(optional\), 1 selected/i })
     ).toBeInTheDocument();
 
     // Check desired attributes trigger pill
-    const desiredPill = screen.getByRole('button', { name: /Desired Attributes/i });
+    const desiredPill = screen.getByRole('button', { name: /Who should see this\? \(optional\)/i });
     expect(desiredPill).toBeInTheDocument();
 
     // Open desired attributes bottom sheet
@@ -549,7 +549,7 @@ describe('EnterWishPage', () => {
     fireEvent.click(doneButton2);
 
     expect(
-      screen.getByRole('button', { name: /Desired Attributes, 2 required/i })
+      screen.getByRole('button', { name: /Who should see this\? \(optional\), 2 required/i })
     ).toBeInTheDocument();
   });
 
@@ -633,7 +633,7 @@ describe('EnterWishPage', () => {
     });
     fireEvent.click(showAdvancedBtn);
 
-    const advancedLegend = screen.getByText('Advanced Match Criteria');
+    const advancedLegend = screen.getByText(/Who should see this\? \(Advanced Match Criteria\)/i);
     const advancedFieldset = advancedLegend.closest('fieldset');
     expect(advancedFieldset).not.toBeNull();
     expect(advancedFieldset?.style.background).toContain('var(--wb-bg-surface');
@@ -709,5 +709,45 @@ describe('EnterWishPage', () => {
     await waitFor(() => {
       expect(screen.getByText(/Review AI Suggestions/i)).toBeInTheDocument();
     });
+  });
+
+  it('shows lose-it warning, copy buttons, and Save QR Card on anonymous success (#706)', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(globalThis.navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 'anon-1', secret: 'alpha-bravo-charlie' }),
+      })
+    );
+
+    render(<EnterWishPage />);
+    fireEvent.change(screen.getByPlaceholderText('Type your wish here'), {
+      target: { value: 'Anonymous wish' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Submit Wish/i }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('anonymous-lose-it-warning')).toBeInTheDocument()
+    );
+    expect(screen.getByText(/There is no email or password reset/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy ID' }));
+    expect(writeText).toHaveBeenCalledWith('anon-1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Passphrase' }));
+    expect(writeText).toHaveBeenCalledWith('alpha-bravo-charlie');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Manage Link' }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('#manage-wish?id=anon-1&secret=alpha-bravo-charlie')
+    );
+
+    expect(screen.getByRole('button', { name: 'Save QR Card' })).toBeInTheDocument();
   });
 });

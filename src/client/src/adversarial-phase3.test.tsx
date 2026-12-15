@@ -232,7 +232,7 @@ describe('Adversarial Stress Suite — Rank 2 Phase 3', () => {
     it('derives accurate counts with empty strings, whitespace, duplicate commas, and unicode', () => {
       render(<EnterWishPage />);
 
-      const creatorPill = screen.getByRole('button', { name: /Creator Attributes/i });
+      const creatorPill = screen.getByRole('button', { name: /About you \(optional\)/i });
       expect(creatorPill).toHaveTextContent('0 selected');
 
       // Open creator sheet
@@ -311,7 +311,7 @@ describe('Adversarial Stress Suite — Rank 2 Phase 3', () => {
       render(<EnterWishPage />);
 
       // On mobile: open drawer and enter attributes
-      const creatorPill = screen.getByRole('button', { name: /Creator Attributes/i });
+      const creatorPill = screen.getByRole('button', { name: /About you \(optional\)/i });
       fireEvent.click(creatorPill);
 
       const mobileGenderInput = screen.getByLabelText(/Creator Genders/i);
@@ -329,7 +329,7 @@ describe('Adversarial Stress Suite — Rank 2 Phase 3', () => {
       });
 
       // In desktop mode, desktop controls are rendered with the same values
-      const desktopGenderInput = screen.getByLabelText(/Creator Genders \(anonymous only\)/i);
+      const desktopGenderInput = screen.getByLabelText(/About you: Genders \(optional\)/i);
       expect(desktopGenderInput).toBeInTheDocument();
       expect(desktopGenderInput).toHaveValue('woman, queer');
 
@@ -343,7 +343,7 @@ describe('Adversarial Stress Suite — Rank 2 Phase 3', () => {
       });
 
       // Mobile summary pill should now reflect 3 selected!
-      const mobilePillAfter = screen.getByRole('button', { name: /Creator Attributes/i });
+      const mobilePillAfter = screen.getByRole('button', { name: /About you \(optional\)/i });
       expect(mobilePillAfter).toHaveTextContent('3 selected');
     });
   });
