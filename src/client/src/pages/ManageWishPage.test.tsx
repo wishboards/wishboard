@@ -108,13 +108,13 @@ describe('ManageWishPage', () => {
       expect(screen.getByText('Manage Your Wish')).toBeInTheDocument();
     });
 
-    globalThis.window.confirm = vi.fn().mockReturnValueOnce(true);
     vi.mocked(globalThis.fetch).mockResolvedValueOnce({
       ok: true,
       json: async () => ({ success: true }),
     } as any);
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Wish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => {
       expect(globalThis.fetch).toHaveBeenCalledWith(
@@ -188,13 +188,13 @@ describe('ManageWishPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Deactivate Wish/i }));
     await waitFor(() => expect(screen.getByText('Failed to deactivate wish.')).toBeInTheDocument());
 
-    globalThis.window.confirm = vi.fn().mockReturnValueOnce(true);
     vi.mocked(globalThis.fetch).mockResolvedValueOnce({
       ok: false,
       json: async () => ({ error: 'Delete error' }),
     } as any);
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Wish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.getByText('Delete error')).toBeInTheDocument());
   });
 

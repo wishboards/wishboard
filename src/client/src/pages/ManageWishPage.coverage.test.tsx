@@ -90,9 +90,6 @@ describe('ManageWishPage Coverage', () => {
     render(<ManageWishPage />);
     await waitFor(() => expect(screen.getByText('Manage Your Wish')).toBeInTheDocument());
 
-    // Confirm prompt
-    globalThis.window.confirm = vi.fn().mockReturnValue(true);
-
     // Mock failure for delete
     mockFetch.mockResolvedValueOnce({
       ok: false,
@@ -100,6 +97,7 @@ describe('ManageWishPage Coverage', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Wish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => {
       expect(mockFetch).toHaveBeenCalledWith(

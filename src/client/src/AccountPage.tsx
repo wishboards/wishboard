@@ -7,6 +7,7 @@ import InfoToggle from './components/InfoToggle';
 import AttributeInput from './components/AttributeInput';
 import WishCard from './components/WishCard';
 import PassphraseInput from './components/PassphraseInput';
+import ContactEditor from './components/ContactEditor';
 
 import { QRCodeSVG } from 'qrcode.react';
 import ConfirmDeleteAccountModal from './components/ConfirmDeleteAccountModal';
@@ -226,7 +227,7 @@ function UnauthenticatedAccountView({
   return (
     <section>
       <h1>My Account</h1>
-      <p>Create an account to manage multiple wishes, or log in if you already have one.</p>
+      <p>Enter an existing username to log in, or choose a new username to create an account.</p>
       <form className="form-card" onSubmit={effectiveMode === 'login' ? onLogin : onRegister}>
         <label>
           Username{' '}
@@ -248,6 +249,12 @@ function UnauthenticatedAccountView({
                 : 'Enter your passphrase'
             }
           />
+          <p
+            data-testid="passphrase-loss-warning"
+            style={{ margin: 0, fontSize: '0.84rem', color: 'var(--wb-text-muted, #94a3b8)' }}
+          >
+            Passphrases cannot be reset or recovered—save yours somewhere safe.
+          </p>
         </div>
         {effectiveMode === 'register' && (
           <IdentityAttributesFields
@@ -1020,65 +1027,7 @@ function AuthenticatedAccountPage() {
           </label>
 
           <div style={{ marginBottom: '24px' }}>
-            {contacts.map((contact, index) => (
-              <div
-                key={`${contact.type}-${contact.value || index}`}
-                style={{ display: 'flex', gap: '8px', marginBottom: '8px', alignItems: 'center' }}
-              >
-                <select
-                  value={contact.type}
-                  onChange={(e) => {
-                    const newContacts = [...contacts];
-                    newContacts[index] = { ...newContacts[index], type: e.target.value };
-                    setContacts(newContacts);
-                  }}
-                  style={{
-                    padding: '8px',
-                    borderRadius: '8px',
-                    border: '1px solid #d7dee5',
-                    background: 'white',
-                  }}
-                >
-                  <option value="FetLife">FetLife</option>
-                  <option value="Phone">Phone</option>
-                  <option value="Email">Email</option>
-                </select>
-                <input
-                  type="text"
-                  value={contact.value}
-                  onChange={(e) => {
-                    const newContacts = [...contacts];
-                    newContacts[index] = { ...newContacts[index], value: e.target.value };
-                    setContacts(newContacts);
-                  }}
-                  placeholder="Username, number, etc."
-                  style={{ minHeight: '36px', padding: '8px' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setContacts(contacts.filter((_, i) => i !== index))}
-                  style={{
-                    minHeight: '36px',
-                    padding: '0 12px',
-                    background: '#e53e3e',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  X
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => setContacts([...contacts, { type: 'FetLife', value: '' }])}
-              className="secondary-button"
-              style={{ minHeight: '36px', padding: '6px 12px', fontSize: '0.9rem' }}
-            >
-              + Add Contact Method
-            </button>
+            <ContactEditor contacts={contacts} setContacts={setContacts} />
           </div>
 
           {editConflicts.length > 0 && (
