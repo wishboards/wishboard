@@ -105,7 +105,6 @@ describe('SearchPage', () => {
   });
 
   it('flags a search result wish and removes it from the list when confirmed', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     globalThis.fetch = vi.fn().mockImplementation((url, init) => {
       if (url.startsWith('/api/wishes?')) {
         return Promise.resolve({
@@ -135,19 +134,17 @@ describe('SearchPage', () => {
     // Wait for the wish to be displayed
     await waitFor(() => expect(screen.getByText('Search result wish')).toBeInTheDocument());
 
-    // Click flag button
+    // Click flag button to open ConfirmDialog
     const flagBtn = screen.getByTitle('Flag as inappropriate');
     fireEvent.click(flagBtn);
 
-    // Verify confirm was called
-    expect(globalThis.window.confirm).toHaveBeenCalledWith(
-      'Are you sure you want to flag this wish as inappropriate?'
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Flag Wish' }));
+
+    // Verify fetch flag endpoint was called and wish removed
+    await waitFor(() =>
+      expect(globalThis.fetch).toHaveBeenCalledWith('/api/wishes/wish-1/flag', { method: 'POST' })
     );
-
-    // Verify fetch flag endpoint was called
-    expect(globalThis.fetch).toHaveBeenCalledWith('/api/wishes/wish-1/flag', { method: 'POST' });
-
-    // Verify the wish was removed from the UI
     await waitFor(() => expect(screen.queryByText('Search result wish')).not.toBeInTheDocument());
   });
 
@@ -197,7 +194,6 @@ describe('SearchPage', () => {
 
   it('allows admin users to delete a wish with confirmation', async () => {
     mockUser = { username: 'admin', role: 'admin' };
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     globalThis.fetch = vi.fn().mockImplementation((url, init) => {
       if (url.startsWith('/api/wishes?')) {
         return Promise.resolve({
@@ -221,6 +217,7 @@ describe('SearchPage', () => {
 
     const deleteBtn = screen.getByTitle(/Admin Delete Wish/i);
     fireEvent.click(deleteBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(screen.queryByText('Admin delete test')).not.toBeInTheDocument());
   });
@@ -423,5 +420,68 @@ describe('SearchPage', () => {
     } finally {
       if (originalImpl) vi.mocked(useEventProfile).mockImplementation(originalImpl);
     }
+  });
+
+  it('shows initial browse hint, empty state with clear button, and result counts (#702)', async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ 'X-Total-Count': '0', 'X-Has-More': 'false' }),
+        json: async () => [],
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ 'X-Total-Count': '1', 'X-Has-More': 'false' }),
+        json: async () => [{ id: 'w1', content: 'Found Wish' }],
+      }) as any;
+
+    render(<SearchPage />);
+    expect(screen.getByTestId('search-initial-hint')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Browse all wishes' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText(/Search existing wishes/i), {
+      target: { value: 'nomatch' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Search$/i }));
+
+    await waitFor(() => expect(screen.getByTestId('search-empty-state')).toBeInTheDocument());
+    expect(screen.getByText(/No matching wishes found/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Clear search & filters/i }));
+
+    await waitFor(() => expect(screen.getByText('Found Wish')).toBeInTheDocument());
+    expect(screen.getByTestId('search-result-count')).toHaveTextContent(
+      'Browsing all wishes — 1 wish'
+    );
+  });
+
+  it('supports Load more pagination beyond 50 wishes (#703)', async () => {
+    const firstPage = [{ id: 'w1', content: 'Wish Page 1' }];
+    const secondPage = [{ id: 'w2', content: 'Wish Page 2' }];
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ 'X-Total-Count': '2', 'X-Has-More': 'true' }),
+        json: async () => firstPage,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ 'X-Total-Count': '2', 'X-Has-More': 'false' }),
+        json: async () => secondPage,
+      }) as any;
+
+    render(<SearchPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Browse all wishes' }));
+
+    await waitFor(() => expect(screen.getByText('Wish Page 1')).toBeInTheDocument());
+    expect(screen.getByTestId('search-result-count')).toHaveTextContent('Showing 1 of 2 wishes');
+
+    const loadMoreBtn = screen.getByRole('button', { name: 'Load more wishes' });
+    fireEvent.click(loadMoreBtn);
+
+    await waitFor(() => expect(screen.getByText('Wish Page 2')).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Load more wishes' })).not.toBeInTheDocument();
   });
 });

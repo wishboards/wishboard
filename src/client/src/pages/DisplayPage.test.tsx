@@ -230,24 +230,23 @@ describe('DisplayPage', () => {
     // Wait for the wish to be displayed
     await waitFor(() => expect(screen.getByText('Flag me')).toBeInTheDocument());
 
-    // Click flag button
+    // Click flag button to open ConfirmDialog
     const flagBtn = screen.getByTitle('Flag as inappropriate');
     fireEvent.click(flagBtn);
 
-    // Verify confirm was called
-    expect(globalThis.window.confirm).toHaveBeenCalledWith(
-      'Are you sure you want to flag this wish as inappropriate?'
-    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Flag Wish' }));
 
     // Verify fetch flag endpoint was called
-    expect(globalThis.fetch).toHaveBeenCalledWith('/api/wishes/wish-1/flag', { method: 'POST' });
+    await waitFor(() =>
+      expect(globalThis.fetch).toHaveBeenCalledWith('/api/wishes/wish-1/flag', { method: 'POST' })
+    );
 
     // Verify the wish was removed from the UI
     await waitFor(() => expect(screen.queryByText('Flag me')).not.toBeInTheDocument());
   });
 
   it('does not flag a wish if confirmation is cancelled', async () => {
-    vi.spyOn(globalThis.window, 'confirm').mockReturnValue(false);
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => [
@@ -264,18 +263,15 @@ describe('DisplayPage', () => {
 
     const flagBtn = screen.getByTitle('Flag as inappropriate');
     fireEvent.click(flagBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    expect(globalThis.window.confirm).toHaveBeenCalled();
     expect(globalThis.fetch).toHaveBeenCalledTimes(1); // only the initial load fetch
     expect(screen.getByText('Cancel flag wish')).toBeInTheDocument();
   });
 
-  it('handles flagging failure by showing an alert', async () => {
+  it('handles flagging failure by showing an inline error', async () => {
     globalThis.setInterval = realSetInterval;
     globalThis.clearInterval = realClearInterval;
-
-    vi.spyOn(globalThis.window, 'confirm').mockReturnValue(true);
-    const alertSpy = vi.spyOn(globalThis.window, 'alert').mockImplementation(() => {});
 
     globalThis.fetch = vi.fn().mockImplementation((url) => {
       if (url === '/api/wishes/random?limit=12') {
@@ -298,8 +294,9 @@ describe('DisplayPage', () => {
 
     const flagBtn = screen.getByTitle('Flag as inappropriate');
     fireEvent.click(flagBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'Flag Wish' }));
 
-    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('Failed to flag the wish.'));
+    await waitFor(() => expect(screen.getByText('Failed to flag the wish.')).toBeInTheDocument());
     expect(screen.getByText('Fail flag wish')).toBeInTheDocument();
   });
 

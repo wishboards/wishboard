@@ -9,6 +9,7 @@ import { useEventProfile } from '../EventProfileContext';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { useExcludedWishes } from '../hooks/useExcludedWishes';
 import BottomSheet from '../components/common/BottomSheet';
+import ConfirmDialog from '../components/common/ConfirmDialog';
 import { useIsMobile } from '../hooks/useMediaQuery';
 
 interface Wish {
@@ -115,6 +116,13 @@ export default function SearchPage() {
   const aiEnabled = Boolean(ai?.enabled);
   const [mailWishId, setMailWishId] = useState<string | null>(null);
   const [lastSearchParams, setLastSearchParams] = useState<string | null>(null);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [totalCount, setTotalCount] = useState<number | null>(null);
+  const [isBrowseAll, setIsBrowseAll] = useState(false);
+  const [pendingAdminDeleteId, setPendingAdminDeleteId] = useState<string | null>(null);
   const { socket } = useWebSocket();
 
   const prependIfNotPresent = useCallback((newWish: Wish) => {
@@ -156,91 +164,167 @@ export default function SearchPage() {
     };
   }, [socket, handleNewWish, handleDeletedWish]);
 
-  const search = async (event: React.SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError(null);
-    setSemanticFallbackActive(false);
-
-    const requestSemantic = aiEnabled && useSemanticSearch;
-    const params = buildSearchParams({
-      query,
-      user,
-      useProfileAttributes,
-      manualAttributes,
-      excludedIds,
-      semantic: requestSemantic,
-    });
-
-    const paramsStr = params.toString();
-    setLastSearchParams(paramsStr);
-
-    const response = await fetch(`/api/wishes?${paramsStr}`);
-    const data = await response.json();
-    if (!response.ok) {
-      setError('Unable to perform search.');
-      return;
+  const executeSearch = async (
+    nextQuery = query,
+    nextManualAttributes = manualAttributes,
+    offset = 0
+  ) => {
+    const isLoadMore = offset > 0;
+    if (isLoadMore) {
+      setLoadingMore(true);
+    } else {
+      setLoading(true);
+      setError(null);
+      setSemanticFallbackActive(false);
     }
 
-    if (
-      aiEnabled &&
-      !requestSemantic &&
-      query.trim().length > 0 &&
-      Array.isArray(data) &&
-      data.length === 0
-    ) {
-      const semanticParams = buildSearchParams({
-        query,
+    try {
+      const requestSemantic = aiEnabled && useSemanticSearch;
+      const params = buildSearchParams({
+        query: nextQuery,
         user,
         useProfileAttributes,
-        manualAttributes,
+        manualAttributes: nextManualAttributes,
         excludedIds,
-        semantic: true,
+        semantic: requestSemantic,
       });
-      const semanticParamsStr = semanticParams.toString();
-      try {
-        const semanticResponse = await fetch(`/api/wishes?${semanticParamsStr}`);
-        if (semanticResponse.ok) {
-          const semanticData = await semanticResponse.json();
-          if (Array.isArray(semanticData) && semanticData.length > 0) {
-            setLastSearchParams(semanticParamsStr);
-            setSemanticFallbackActive(true);
-            setResults(semanticData);
-            return;
-          }
-        }
-      } catch {
-        // Keep empty standard results if semantic follow-up fails
+      if (offset > 0) {
+        params.set('offset', String(offset));
       }
-    }
 
-    setResults(data);
+      const paramsStr = params.toString();
+      if (!isLoadMore) {
+        setLastSearchParams(paramsStr);
+      }
+
+      const response = await fetch(`/api/wishes?${paramsStr}`);
+      const data = await response.json();
+      if (!response.ok) {
+        setError('Unable to perform search.');
+        return;
+      }
+
+      const rawTotal = response.headers?.get?.('X-Total-Count');
+      const parsedTotal = rawTotal !== null && rawTotal !== undefined ? Number(rawTotal) : null;
+      const rawHasMore = response.headers?.get?.('X-Has-More');
+      const nextHasMore =
+        rawHasMore === 'true' || (rawHasMore == null && Array.isArray(data) && data.length >= 50);
+
+      if (
+        !isLoadMore &&
+        aiEnabled &&
+        !requestSemantic &&
+        nextQuery.trim().length > 0 &&
+        Array.isArray(data) &&
+        data.length === 0
+      ) {
+        const semanticParams = buildSearchParams({
+          query: nextQuery,
+          user,
+          useProfileAttributes,
+          manualAttributes: nextManualAttributes,
+          excludedIds,
+          semantic: true,
+        });
+        const semanticParamsStr = semanticParams.toString();
+        try {
+          const semanticResponse = await fetch(`/api/wishes?${semanticParamsStr}`);
+          if (semanticResponse.ok) {
+            const semanticData = await semanticResponse.json();
+            if (Array.isArray(semanticData) && semanticData.length > 0) {
+              setLastSearchParams(semanticParamsStr);
+              setSemanticFallbackActive(true);
+              setResults(semanticData);
+              setTotalCount(semanticData.length);
+              setHasMore(false);
+              setHasSearched(true);
+              setIsBrowseAll(false);
+              return;
+            }
+          }
+        } catch {
+          // Keep empty standard results if semantic follow-up fails
+        }
+      }
+
+      const rows: Wish[] = Array.isArray(data) ? data : [];
+      if (isLoadMore) {
+        setResults((prev) => {
+          const seen = new Set(prev.map((w) => w.id));
+          return [...prev, ...rows.filter((w) => !seen.has(w.id))];
+        });
+      } else {
+        setResults(rows);
+      }
+      setTotalCount(Number.isFinite(parsedTotal) ? parsedTotal : null);
+      setHasMore(nextHasMore);
+      setHasSearched(true);
+      const hasManualFilters = Object.values(nextManualAttributes).some((v) => v.trim().length > 0);
+      setIsBrowseAll(nextQuery.trim().length === 0 && !hasManualFilters);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
   };
 
-  const handleFlag = useFlagWish((id) =>
-    setResults((prev) => prev.filter((wish) => wish.id !== id))
+  const search = async (event: React.SyntheticEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    await executeSearch();
+  };
+
+  const handleBrowseAll = async () => {
+    setQuery('');
+    setManualAttributes({});
+    await executeSearch('', {});
+  };
+
+  const handleClearFilters = async () => {
+    setQuery('');
+    setManualAttributes({});
+    await executeSearch('', {});
+  };
+
+  const {
+    pendingFlagId,
+    flagReason,
+    setFlagReason,
+    flagNotice,
+    clearFlagNotice,
+    requestFlag: handleFlag,
+    confirmFlag,
+    cancelFlag,
+  } = useFlagWish(
+    (id) => setResults((prev) => prev.filter((wish) => wish.id !== id)),
+    (msg) => setError(msg)
   );
 
   const handleAdminDelete = useCallback(
-    async (id: string) => {
+    (id: string) => {
       if (!token) return;
-      if (!globalThis.confirm('Are you sure you want to delete this wish as an admin?')) return;
-      try {
-        const response = await fetch(`/api/admin/wishes/${id}/remove`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (response.ok) {
-          setResults((prev) => prev.filter((w) => w.id !== id));
-        } else {
-          globalThis.alert('Failed to delete wish.');
-        }
-      } catch (err) {
-        console.error(err);
-        globalThis.alert('Error deleting wish.');
-      }
+      setPendingAdminDeleteId(id);
     },
     [token]
   );
+
+  const confirmAdminDelete = async () => {
+    const id = pendingAdminDeleteId;
+    setPendingAdminDeleteId(null);
+    if (!id || !token) return;
+    try {
+      const response = await fetch(`/api/admin/wishes/${id}/remove`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.ok) {
+        setResults((prev) => prev.filter((w) => w.id !== id));
+      } else {
+        setError('Failed to delete wish.');
+      }
+    } catch (err) {
+      console.error(err);
+      setError('Error deleting wish.');
+    }
+  };
 
   const handleExclude = useCallback(
     (id: string) => {
@@ -450,8 +534,31 @@ export default function SearchPage() {
 
         {error && <div className="error-message">{error}</div>}
 
-        <button type="submit">Search</button>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <button type="submit" disabled={loading}>
+            {loading ? 'Searching...' : 'Search'}
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={handleBrowseAll}
+            disabled={loading}
+          >
+            Browse all wishes
+          </button>
+        </div>
       </form>
+
+      {!hasSearched && !loading && (
+        <div
+          className="note-box"
+          data-testid="search-initial-hint"
+          style={{ maxWidth: '800px', margin: '0 auto 20px', textAlign: 'center' }}
+        >
+          Search by keyword or filter, or select <strong>Browse all wishes</strong> to see
+          everything on the board.
+        </div>
+      )}
 
       {semanticFallbackActive && (
         <output
@@ -471,20 +578,83 @@ export default function SearchPage() {
         </output>
       )}
 
-      <div className="wish-grid">
-        {results
-          .filter((wish) => !excludedIds.includes(wish.id))
-          .map((wish) => (
-            <WishCard
-              key={wish.id}
-              wish={wish}
-              onFlag={handleFlag}
-              onSendMail={setMailWishId}
-              onAdminDelete={user?.role === 'admin' ? handleAdminDelete : undefined}
-              onExclude={handleExclude}
-            />
-          ))}
-      </div>
+      {(() => {
+        const visibleResults = results.filter((wish) => !excludedIds.includes(wish.id));
+        const countLabel =
+          totalCount !== null && totalCount > visibleResults.length
+            ? `Showing ${visibleResults.length} of ${totalCount} wishes`
+            : `${visibleResults.length} ${visibleResults.length === 1 ? 'wish' : 'wishes'}`;
+
+        return (
+          <>
+            {hasSearched && !loading && visibleResults.length > 0 && (
+              <div
+                data-testid="search-result-count"
+                style={{
+                  maxWidth: '800px',
+                  margin: '0 auto 12px',
+                  fontSize: '0.92rem',
+                  color: 'var(--wb-text-muted, #64748b)',
+                  fontWeight: 600,
+                }}
+              >
+                {isBrowseAll ? `Browsing all wishes — ${countLabel}` : countLabel}
+              </div>
+            )}
+
+            {hasSearched && !loading && visibleResults.length === 0 && (
+              <div
+                className="note-box"
+                data-testid="search-empty-state"
+                style={{ maxWidth: '800px', margin: '0 auto 20px', textAlign: 'center' }}
+              >
+                <p style={{ marginTop: 0 }}>No matching wishes found.</p>
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: '10px',
+                    justifyContent: 'center',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <button type="button" className="secondary-button" onClick={handleClearFilters}>
+                    Clear search &amp; filters
+                  </button>
+                  <a href="#enter" className="primary-button" style={{ textDecoration: 'none' }}>
+                    Post a wish instead
+                  </a>
+                </div>
+              </div>
+            )}
+
+            <div className="wish-grid">
+              {visibleResults.map((wish) => (
+                <WishCard
+                  key={wish.id}
+                  wish={wish}
+                  onFlag={handleFlag}
+                  onSendMail={setMailWishId}
+                  onAdminDelete={user?.role === 'admin' ? handleAdminDelete : undefined}
+                  onExclude={handleExclude}
+                />
+              ))}
+            </div>
+
+            {hasMore && !loading && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginTop: '20px' }}>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={loadingMore}
+                  onClick={() => executeSearch(query, manualAttributes, results.length)}
+                >
+                  {loadingMore ? 'Loading more...' : 'Load more wishes'}
+                </button>
+              </div>
+            )}
+          </>
+        );
+      })()}
 
       {mailWishId && <SendWishmailModal wishId={mailWishId} onClose={() => setMailWishId(null)} />}
 
@@ -496,6 +666,39 @@ export default function SearchPage() {
           </button>
         </output>
       )}
+
+      {flagNotice && (
+        <output className="toast-notification">
+          {flagNotice}{' '}
+          <button type="button" className="toast-undo-btn" onClick={clearFlagNotice}>
+            Dismiss
+          </button>
+        </output>
+      )}
+
+      <ConfirmDialog
+        isOpen={pendingFlagId !== null}
+        title="Flag Wish"
+        message="Flagging hides this wish from your view and sends it to an event organiser for review."
+        confirmLabel="Flag Wish"
+        danger={true}
+        optionalInputLabel="Reason (optional)"
+        optionalInputPlaceholder="e.g. spam, harassment, off-topic"
+        inputValue={flagReason}
+        onInputChange={setFlagReason}
+        onConfirm={confirmFlag}
+        onCancel={cancelFlag}
+      />
+
+      <ConfirmDialog
+        isOpen={pendingAdminDeleteId !== null}
+        title="Delete Wish (Admin)"
+        message="Are you sure you want to delete this wish as an admin?"
+        confirmLabel="Delete"
+        danger={true}
+        onConfirm={confirmAdminDelete}
+        onCancel={() => setPendingAdminDeleteId(null)}
+      />
     </section>
   );
 }
