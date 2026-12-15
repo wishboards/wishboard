@@ -312,26 +312,37 @@ function AppContent() {
   useEffect(() => {
     if (!token) return;
 
-    const controller = new AbortController();
-    fetch('/api/users/me/wishes', {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : []))
-      .then((wishes: Array<{ unread_wishmail_count?: number }>) => {
-        if (Array.isArray(wishes)) {
-          const total = wishes.reduce((sum, w) => sum + (Number(w.unread_wishmail_count) || 0), 0);
-          setUnreadCount(total);
-        }
+    let controller: AbortController | null = null;
+    const fetchUnread = () => {
+      controller?.abort();
+      controller = new AbortController();
+      fetch('/api/users/me/wishes', {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
       })
-      .catch((err: Error) => {
-        if (err.name !== 'AbortError') {
-          // ignore network errors
-        }
-      });
+        .then((res) => (res.ok ? res.json() : []))
+        .then((wishes: Array<{ unread_wishmail_count?: number }>) => {
+          if (Array.isArray(wishes)) {
+            const total = wishes.reduce(
+              (sum, w) => sum + (Number(w.unread_wishmail_count) || 0),
+              0
+            );
+            setUnreadCount(total);
+          }
+        })
+        .catch((err: Error) => {
+          if (err.name !== 'AbortError') {
+            // ignore network errors
+          }
+        });
+    };
+
+    fetchUnread();
+    globalThis.addEventListener('wishboard:wishmail-updated', fetchUnread);
 
     return () => {
-      controller.abort();
+      controller?.abort();
+      globalThis.removeEventListener('wishboard:wishmail-updated', fetchUnread);
     };
   }, [token, page]);
 

@@ -132,17 +132,13 @@ describe('Wishmail UI Flow', () => {
       expect(screen.getByText('Hello there')).toBeInTheDocument();
     });
 
-    // 6. Delete the wishmail
-    // Since globalThis.window.confirm is used, we must mock it
-    const confirmSpy = vi.spyOn(globalThis.window, 'confirm').mockReturnValue(true);
-
+    // 6. Delete the wishmail via ConfirmDialog
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('dialog').querySelector('button:last-child')!);
 
     await waitFor(() => {
       expect(screen.queryByText('Hello there')).not.toBeInTheDocument();
       expect(screen.getByText(/No messages yet/i)).toBeInTheDocument();
     });
-
-    confirmSpy.mockRestore();
   }, 15000);
 });

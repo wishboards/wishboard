@@ -17,11 +17,12 @@ describe('WishmailDashboard Coverage', () => {
     globalThis.window.location.hash = '';
   });
 
-  it('handles empty wishId', () => {
+  it('handles empty wishId by rendering aggregate inbox prompt', () => {
     vi.mocked(AuthContext.useAuth).mockReturnValue({ token: null } as any);
     globalThis.window.location.hash = '#wishmail-dashboard?id=';
     render(<WishmailDashboard />);
-    expect(screen.getByText('No wish ID provided.')).toBeInTheDocument();
+    expect(screen.queryByText('No wish ID provided.')).not.toBeInTheDocument();
+    expect(screen.getByText('Wishmail Inbox')).toBeInTheDocument();
   });
 
   it('handles invalid wishId format', () => {
@@ -55,11 +56,8 @@ describe('WishmailDashboard Coverage', () => {
       expect(screen.getByRole('heading', { name: 'Wishmail' })).toBeInTheDocument()
     );
 
-    // Confirm prompt and alert
-    globalThis.window.confirm = vi.fn().mockReturnValue(true);
-    globalThis.window.alert = vi.fn();
-
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('dialog').querySelector('button:last-child')!);
 
     await waitFor(() => {
       expect(mockFetch).toHaveBeenCalledWith(
@@ -68,7 +66,7 @@ describe('WishmailDashboard Coverage', () => {
           method: 'DELETE',
         })
       );
-      expect(globalThis.window.alert).toHaveBeenCalledWith('Failed to delete message.');
+      expect(screen.getByText('Failed to delete message.')).toBeInTheDocument();
     });
   });
 });

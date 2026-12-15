@@ -264,6 +264,38 @@ export const WishmailMessageSchema = registry.register(
   })
 );
 
+export const AggregateWishmailMessageSchema = registry.register(
+  'AggregateWishmailMessage',
+  z.object({
+    id: z.string(),
+    wish_id: z.string(),
+    content: z.string(),
+    return_contacts: z.array(z.object({ type: z.string(), value: z.string() })),
+    sender_id: z.string().nullable(),
+    read: z.boolean(),
+    created_at: z.string(),
+  })
+);
+
+export const AggregateWishmailGroupSchema = registry.register(
+  'AggregateWishmailGroup',
+  z.object({
+    wish_id: z.string(),
+    wish_content: z.string(),
+    wish_created_at: z.string(),
+    unread_count: z.number(),
+    messages: z.array(AggregateWishmailMessageSchema),
+  })
+);
+
+export const AggregateWishmailInboxSchema = registry.register(
+  'AggregateWishmailInbox',
+  z.object({
+    unreadCount: z.number(),
+    wishes: z.array(AggregateWishmailGroupSchema),
+  })
+);
+
 export const SendWishmailInputSchema = registry.register(
   'SendWishmailInput',
   z
@@ -1211,6 +1243,13 @@ addAuthUserRoute({
   path: '/api/users/me/wishes',
   summary: 'Get all wishes for current user',
   responseSchema: z.array(WishSchema),
+});
+
+addAuthUserRoute({
+  method: 'get',
+  path: '/api/users/me/wishmail',
+  summary: 'Get aggregate Wishmail inbox across all wishes for current user',
+  responseSchema: AggregateWishmailInboxSchema,
 });
 
 addAuthUserRoute({

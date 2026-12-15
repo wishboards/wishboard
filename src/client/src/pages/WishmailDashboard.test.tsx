@@ -60,10 +60,49 @@ describe('WishmailDashboard', () => {
     });
   });
 
-  it('displays error if no wish ID is provided', () => {
-    globalThis.window.location.hash = '#wishmail';
+  it('renders aggregate inbox when no wish ID is provided and user is logged in (#701, #698)', async () => {
+    globalThis.window.location.hash = '#wishmail-dashboard';
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        unreadCount: 1,
+        wishes: [
+          {
+            wish_id: 'w1',
+            wish_content: 'Looking for board game partners',
+            wish_created_at: '2026-01-01T00:00:00Z',
+            unread_count: 1,
+            messages: [
+              {
+                id: 'm1',
+                wish_id: 'w1',
+                content: 'Count me in!',
+                return_contacts: [],
+                sender_id: null,
+                read: false,
+                created_at: '2026-01-01T01:00:00Z',
+              },
+            ],
+          },
+        ],
+      }),
+    });
+
     render(<WishmailDashboard />);
-    expect(screen.getByText('No wish ID provided.')).toBeInTheDocument();
+
+    expect(screen.queryByText('No wish ID provided.')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Looking for board game partners')).toBeInTheDocument();
+      expect(screen.getByText('Count me in!')).toBeInTheDocument();
+    });
+  });
+
+  it('prompts to sign in on aggregate inbox when no wish ID and no token', () => {
+    vi.mocked(AuthContext.useAuth).mockReturnValue({ token: null } as any);
+    globalThis.window.location.hash = '#wishmail-dashboard';
+    render(<WishmailDashboard />);
+    expect(screen.queryByText('No wish ID provided.')).not.toBeInTheDocument();
+    expect(screen.getByText(/Sign in to view your Wishmail inbox/i)).toBeInTheDocument();
   });
 
   it('displays error if wish ID format is invalid', () => {

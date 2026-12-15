@@ -374,4 +374,60 @@ router.get('/me/wishes', async (req, res) => {
   res.json(formattedRows);
 });
 
+router.get('/me/wishmail', async (req, res) => {
+  const user = req.user;
+  const rows = await db
+    .prepare(
+      `SELECT
+        wm.id AS mail_id,
+        wm.wish_id,
+        wm.content AS mail_content,
+        wm.return_contacts,
+        wm.sender_id,
+        wm.read,
+        wm.created_at AS mail_created_at,
+        w.content AS wish_content,
+        w.created_at AS wish_created_at
+      FROM wishmails wm
+      INNER JOIN wishes w ON w.id = wm.wish_id
+      WHERE w.user_id = ?
+      ORDER BY wm.created_at DESC`
+    )
+    .all(user.id);
+
+  const groupMap = new Map();
+  let unreadCount = 0;
+
+  for (const row of rows) {
+    const isRead = Boolean(row.read);
+    if (!isRead) unreadCount += 1;
+
+    if (!groupMap.has(row.wish_id)) {
+      groupMap.set(row.wish_id, {
+        wish_id: row.wish_id,
+        wish_content: row.wish_content,
+        wish_created_at: row.wish_created_at,
+        unread_count: 0,
+        messages: [],
+      });
+    }
+    const group = groupMap.get(row.wish_id);
+    if (!isRead) group.unread_count += 1;
+    group.messages.push({
+      id: row.mail_id,
+      wish_id: row.wish_id,
+      content: row.mail_content,
+      return_contacts: parseJsonArray(row.return_contacts),
+      sender_id: row.sender_id,
+      read: isRead,
+      created_at: row.mail_created_at,
+    });
+  }
+
+  res.json({
+    unreadCount,
+    wishes: Array.from(groupMap.values()),
+  });
+});
+
 export default router;
