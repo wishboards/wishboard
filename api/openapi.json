@@ -5594,28 +5594,6 @@
           }
         }
       }
-    },
-    "/api/captive-portal/accept": {
-      "post": {
-        "tags": [
-          "Captive Portal"
-        ],
-        "summary": "Accept terms and admit client",
-        "description": "Admits client IP to access local network.",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Accept terms and admit client response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   }
 }

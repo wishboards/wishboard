@@ -1,3 +1,7 @@
+/**
+ * Provenance (#727):
+ * - Consumer-only (test-seed): uses `seedProposal` to validate sticker matching/synthesis, YAML export, and docs build gates.
+ */
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

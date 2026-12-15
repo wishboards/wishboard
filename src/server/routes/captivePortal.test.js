@@ -100,22 +100,6 @@ describe('Captive Portal Route & Middleware', () => {
       expect(res.body.captive).toBe(false);
       expect(res.body['user-portal-url']).toBe('https://wishboard.example.com/');
     });
-
-    it('explicitly admits clients via POST /api/captive-portal/accept', async () => {
-      process.env.WISHBOARD_DOMAIN = 'wishboard.example.com';
-      const clientIp = '10.42.0.77';
-
-      expect(isClientAdmitted(clientIp)).toBe(false);
-
-      const res = await request(app)
-        .post('/api/captive-portal/accept')
-        .set('X-Forwarded-For', clientIp);
-
-      expect(res.status).toBe(200);
-      expect(res.body.success).toBe(true);
-      expect(res.body.admitted).toBe(true);
-      expect(isClientAdmitted(clientIp)).toBe(true);
-    });
   });
 
   describe('OS Probe Endpoints', () => {
