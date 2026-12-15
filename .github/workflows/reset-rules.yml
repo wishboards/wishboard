@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       event_profile:
-        description: 'Deployment target to reset rules for (all, lifestyle, professional, or ai)'
+        description: 'Deployment target to reset rules for (all, lifestyle, professional, convention, or ai)'
         required: true
         default: 'all'
         type: choice
@@ -12,6 +12,7 @@ on:
           - all
           - lifestyle
           - professional
+          - convention
           - ai
       dry_run:
         description: 'Preview without modifying databases'

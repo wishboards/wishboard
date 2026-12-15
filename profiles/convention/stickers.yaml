@@ -1,0 +1,14 @@
+stickers:
+  role:
+    game master: { type: image, src: /assets/stickers/game-master.svg }
+    player: { type: image, src: /assets/stickers/player.svg }
+    cosplayer: { type: image, src: /assets/stickers/cosplayer.svg }
+    photographer: { type: image, src: /assets/stickers/photographer.svg }
+    artist: { type: image, src: /assets/stickers/artist.svg }
+  interest:
+    tabletop rpg: { type: image, src: /assets/stickers/tabletop.svg }
+    board games: { type: image, src: /assets/stickers/board-games.svg }
+    cosplay: { type: image, src: /assets/stickers/cosplayer.svg }
+    photography: { type: image, src: /assets/stickers/photographer.svg }
+    coffee & social: { type: image, src: /assets/stickers/coffee.svg }
+    room parties: { type: image, src: /assets/stickers/party.svg }

@@ -151,6 +151,56 @@ export async function resetRules(
   }
 }
 
+export async function resetDemo(opts = {}, consoleLog = console.log, consoleError = console.error) {
+  if (opts.dryRun) {
+    consoleLog(
+      `Would have reset and seeded demo data ` +
+        (opts.url ? `remotely at ${opts.url}` : 'locally') +
+        '.'
+    );
+    return true;
+  }
+
+  if (opts.url) {
+    const token = await getAdminToken(opts.url, opts, consoleError);
+    if (!token) {
+      return false;
+    }
+
+    const resetRes = await fetch(`${opts.url}/api/admin/reset-demo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(opts.force ? { force: true } : {}),
+    });
+
+    if (!resetRes.ok) {
+      const errorData = await resetRes.json();
+      consoleError(
+        `Error resetting demo data remotely: ${resetRes.statusText}${errorData.error ? ' — ' + errorData.error : ''}`
+      );
+      return false;
+    }
+
+    const resetData = await resetRes.json();
+    consoleLog(`\nSuccess! Demo environment has been seeded.`);
+    consoleLog(
+      `Users created: ${resetData.stats?.usersCreated ?? 0}, Wishes created: ${resetData.stats?.wishesCreated ?? 0}\n`
+    );
+    return true;
+  }
+
+  try {
+    const { generateDemoData } = await import('../../server/demoSeeder.js');
+    const stats = await generateDemoData();
+    consoleLog(`\nSuccess! Demo environment has been seeded.`);
+    consoleLog(`Users created: ${stats.usersCreated}, Wishes created: ${stats.wishesCreated}\n`);
+    return true;
+  } catch (err) {
+    consoleError(`Error resetting demo data: ${err.message}`);
+    return false;
+  }
+}
+
 /**
  * Log in to the remote admin API and return the session token.
  * Returns null if the login fails.

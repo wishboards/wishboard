@@ -4,13 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       event_profile:
-        description: 'Deployment target / event profile (lifestyle, professional, or ai)'
+        description: 'Deployment target / event profile (lifestyle, professional, convention, or ai)'
         required: true
         default: 'lifestyle'
         type: choice
         options:
           - lifestyle
           - professional
+          - convention
           - ai
       mode:
         description: 'Deployment mode (dev or prod)'

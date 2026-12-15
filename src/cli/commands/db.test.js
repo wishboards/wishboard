@@ -1,6 +1,6 @@
 /** @vitest-environment node */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { resetPassword, resetRules, setSsmToken } from './db.js';
+import { resetPassword, resetRules, resetDemo, setSsmToken } from './db.js';
 import { promptPassphrase } from './auth.js';
 import db from '../../server/db.js';
 
@@ -447,6 +447,129 @@ describe('reset-password script', () => {
       // In unit test without real AWS credentials, SSMClient call throws
       expect(success).toBe(false);
       expect(errOutput).toContain('Error setting SSM parameter');
+    });
+  });
+
+  describe('reset-demo script', () => {
+    const origFetch = globalThis.fetch;
+
+    beforeEach(() => {
+      globalThis.fetch = vi.fn();
+    });
+
+    afterEach(() => {
+      globalThis.fetch = origFetch;
+      vi.clearAllMocks();
+    });
+
+    it('logs dryRun locally without modifying DB', async () => {
+      let output = '';
+      const success = await resetDemo(
+        { dryRun: true },
+        (msg) => (output += msg + '\n'),
+        () => {}
+      );
+
+      expect(success).toBe(true);
+      expect(output).toContain('Would have reset and seeded demo data locally.');
+    });
+
+    it('resets demo data remotely when url is provided', async () => {
+      promptPassphrase.mockResolvedValue('admin-pass');
+      globalThis.fetch
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ token: 'admin-jwt' }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ stats: { usersCreated: 50, wishesCreated: 100 } }),
+        });
+
+      let output = '';
+      const success = await resetDemo(
+        { url: 'https://demo.wishboards.app', force: true },
+        (msg) => (output += msg + '\n'),
+        () => {}
+      );
+
+      expect(success).toBe(true);
+      expect(output).toContain('Success! Demo environment has been seeded.');
+      expect(output).toContain('Users created: 50, Wishes created: 100');
+    });
+
+    it('handles missing admin token when resetting demo data remotely', async () => {
+      promptPassphrase.mockResolvedValue('bad-pass');
+      globalThis.fetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Unauthorized',
+      });
+
+      let errOutput = '';
+      const success = await resetDemo(
+        { url: 'https://demo.wishboards.app' },
+        () => {},
+        (msg) => (errOutput += msg + '\n')
+      );
+
+      expect(success).toBe(false);
+      expect(errOutput).toContain('Error logging in as admin: Unauthorized');
+    });
+
+    it('handles remote HTTP errors when resetting demo data', async () => {
+      promptPassphrase.mockResolvedValue('admin-pass');
+      globalThis.fetch
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ token: 'admin-jwt' }),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          statusText: 'Forbidden',
+          json: async () => ({ error: 'Demo reset is disabled in production' }),
+        });
+
+      let errOutput = '';
+      const success = await resetDemo(
+        { url: 'https://demo.wishboards.app' },
+        () => {},
+        (msg) => (errOutput += msg + '\n')
+      );
+
+      expect(success).toBe(false);
+      expect(errOutput).toContain(
+        'Error resetting demo data remotely: Forbidden — Demo reset is disabled in production'
+      );
+    });
+
+    it('handles local errors gracefully when resetting demo data', async () => {
+      // No demo_seeds/tables exist in bare in-memory test DB when no tables are created,
+      // or we can mock generateDemoData to test both success and error branches locally.
+      const demoSeeder = await import('../../server/demoSeeder.js');
+      const spy = vi
+        .spyOn(demoSeeder, 'generateDemoData')
+        .mockResolvedValueOnce({ usersCreated: 10, wishesCreated: 20 })
+        .mockRejectedValueOnce(new Error('DB write failed'));
+
+      let output = '';
+      const okSuccess = await resetDemo(
+        {},
+        (msg) => (output += msg + '\n'),
+        () => {}
+      );
+      expect(okSuccess).toBe(true);
+      expect(output).toContain('Users created: 10, Wishes created: 20');
+
+      let errOutput = '';
+      const failSuccess = await resetDemo(
+        {},
+        () => {},
+        (msg) => (errOutput += msg + '\n')
+      );
+      expect(failSuccess).toBe(false);
+      expect(errOutput).toContain('Error resetting demo data: DB write failed');
+
+      spy.mockRestore();
     });
   });
 });

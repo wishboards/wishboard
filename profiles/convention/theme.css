@@ -1,0 +1,15 @@
+:root {
+  --color-scheme: dark;
+  --font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  --app-bg: #080d1a;
+  --text-main: #f8fafc;
+  --header-bg: #1e293b;
+  --header-text: #f8fafc;
+  --card-bg: #1e293b;
+  --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --primary-button-bg: #f59e0b;
+  --primary-button-text: #0f172a;
+  --secondary-button-bg: #334155;
+  --secondary-button-text: #f8fafc;
+  --accent-color: #f59e0b;
+}
