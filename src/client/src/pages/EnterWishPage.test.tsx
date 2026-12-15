@@ -748,6 +748,11 @@ describe('EnterWishPage', () => {
       expect.stringContaining('#manage-wish?id=anon-1&secret=alpha-bravo-charlie')
     );
 
-    expect(screen.getByRole('button', { name: 'Save QR Card' })).toBeInTheDocument();
+    // Cover Save QR Card download (handleDownloadQr)
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:qr-url');
+    URL.revokeObjectURL = vi.fn();
+    fireEvent.click(screen.getByRole('button', { name: 'Save QR Card' }));
+    expect(URL.createObjectURL).toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:qr-url');
   });
 });
