@@ -1386,6 +1386,63 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/users/me/wishmail': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get aggregate Wishmail inbox across all wishes for current user
+     * @description Get aggregate Wishmail inbox across all wishes for current user
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Get aggregate Wishmail inbox across all wishes for current user response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AggregateWishmailInbox'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/users/me/delete-preview': {
     parameters: {
       query?: never;
@@ -3861,6 +3918,29 @@ export interface components {
       created_at: string;
       /** @default false */
       read: boolean;
+    };
+    AggregateWishmailMessage: {
+      id: string;
+      wish_id: string;
+      content: string;
+      return_contacts: {
+        type: string;
+        value: string;
+      }[];
+      sender_id: string | null;
+      read: boolean;
+      created_at: string;
+    };
+    AggregateWishmailGroup: {
+      wish_id: string;
+      wish_content: string;
+      wish_created_at: string;
+      unread_count: number;
+      messages: components['schemas']['AggregateWishmailMessage'][];
+    };
+    AggregateWishmailInbox: {
+      unreadCount: number;
+      wishes: components['schemas']['AggregateWishmailGroup'][];
     };
     SendWishmailInput: {
       /** @example Hey! Would love to fulfill your wish. */

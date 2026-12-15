@@ -91,4 +91,31 @@ describe('Wishmail routes', () => {
       .set('x-wish-secret', secret);
     expect(viewResAfter.body[0].read).toBe(true);
   });
+
+  it('returns aggregate wishmail inbox across all user wishes via GET /api/users/me/wishmail (#698)', async () => {
+    const regRes = await request(app)
+      .post('/api/users/register')
+      .send({ username: 'inboxuser', passphrase: 'alpha bravo charlie' });
+    expect(regRes.status).toBe(200);
+    const { token } = regRes.body;
+
+    const w1 = await request(app)
+      .post('/api/wishes')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ content: 'First wish', wishmail_enabled: true });
+    const w2 = await request(app)
+      .post('/api/wishes')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ content: 'Second wish', wishmail_enabled: true });
+
+    await request(app).post(`/api/wishes/${w1.body.id}/mail`).send({ content: 'Hello on wish 1' });
+    await request(app).post(`/api/wishes/${w2.body.id}/mail`).send({ content: 'Hello on wish 2' });
+
+    const inboxRes = await request(app)
+      .get('/api/users/me/wishmail')
+      .set('Authorization', `Bearer ${token}`);
+    expect(inboxRes.status).toBe(200);
+    expect(inboxRes.body.unreadCount).toBe(2);
+    expect(inboxRes.body.wishes).toHaveLength(2);
+  });
 });

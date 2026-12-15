@@ -666,6 +666,105 @@
           "created_at"
         ]
       },
+      "AggregateWishmailMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "wish_id": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "return_contacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "value"
+              ]
+            }
+          },
+          "sender_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "wish_id",
+          "content",
+          "return_contacts",
+          "sender_id",
+          "read",
+          "created_at"
+        ]
+      },
+      "AggregateWishmailGroup": {
+        "type": "object",
+        "properties": {
+          "wish_id": {
+            "type": "string"
+          },
+          "wish_content": {
+            "type": "string"
+          },
+          "wish_created_at": {
+            "type": "string"
+          },
+          "unread_count": {
+            "type": "number"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AggregateWishmailMessage"
+            }
+          }
+        },
+        "required": [
+          "wish_id",
+          "wish_content",
+          "wish_created_at",
+          "unread_count",
+          "messages"
+        ]
+      },
+      "AggregateWishmailInbox": {
+        "type": "object",
+        "properties": {
+          "unreadCount": {
+            "type": "number"
+          },
+          "wishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AggregateWishmailGroup"
+            }
+          }
+        },
+        "required": [
+          "unreadCount",
+          "wishes"
+        ]
+      },
       "SendWishmailInput": {
         "type": "object",
         "properties": {
@@ -3263,6 +3362,53 @@
                   "items": {
                     "$ref": "#/components/schemas/Wish"
                   }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/me/wishmail": {
+      "get": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "Get aggregate Wishmail inbox across all wishes for current user",
+        "description": "Get aggregate Wishmail inbox across all wishes for current user",
+        "parameters": [],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get aggregate Wishmail inbox across all wishes for current user response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AggregateWishmailInbox"
                 }
               }
             }
