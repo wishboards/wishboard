@@ -1133,7 +1133,9 @@ describe('Wish creation, claim, and management API edge cases', () => {
 
     it('supports limit and offset pagination with X-Total-Count and X-Has-More headers (#703)', async () => {
       for (let i = 1; i <= 3; i += 1) {
-        await request(app).post('/api/wishes').send({ content: `Paginated wish ${i}` });
+        await request(app)
+          .post('/api/wishes')
+          .send({ content: `Paginated wish ${i}` });
       }
 
       const page1 = await request(app)
