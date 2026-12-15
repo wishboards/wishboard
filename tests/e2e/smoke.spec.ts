@@ -16,11 +16,11 @@ test.describe('Wishboard E2E Smoke Tests', () => {
 
     // Enter creator identity attributes (simulating anonymous user selections)
     await page.fill(
-      'label:has-text("Creator genders") input[type="text"]',
+      'label:has-text("About you: Genders") input[type="text"]',
       'non-binary, genderqueer'
     );
-    await page.fill('label:has-text("Creator orientations") input[type="text"]', 'queer');
-    await page.fill('label:has-text("Creator roles") input[type="text"]', 'switch');
+    await page.fill('label:has-text("About you: Orientations") input[type="text"]', 'queer');
+    await page.fill('label:has-text("About you: Roles") input[type="text"]', 'switch');
 
     // Submit the wish
     await page.click('button[type="submit"]:has-text("Submit Wish")');

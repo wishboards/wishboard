@@ -46,7 +46,9 @@ test.describe('Mobile Companion UX & Scroll Elimination', () => {
 
     // On mobile, inline desktop attribute inputs are hidden, mobile summary pills are visible
     await expect(page.locator('.desktop-attribute-controls')).toBeHidden();
-    const creatorPill = page.locator('.mobile-attribute-pill', { hasText: 'Creator Attributes' });
+    const creatorPill = page.locator('.mobile-attribute-pill', {
+      hasText: 'About you (optional)',
+    });
     await expect(creatorPill).toBeVisible();
     await expect(creatorPill).toContainText('0 selected');
 
@@ -75,7 +77,9 @@ test.describe('Mobile Companion UX & Scroll Elimination', () => {
     await expect(sheet).toBeHidden();
 
     // Test Desired Attributes mobile pill
-    const desiredPill = page.locator('.mobile-attribute-pill', { hasText: 'Desired Attributes' });
+    const desiredPill = page.locator('.mobile-attribute-pill', {
+      hasText: 'Who should see this? (optional)',
+    });
     await expect(desiredPill).toBeVisible();
     await expect(desiredPill).toContainText('Any');
 

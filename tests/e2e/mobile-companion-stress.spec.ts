@@ -11,7 +11,9 @@ test.describe('Adversarial Stress Suite — Mobile Companion & Segmented Tabs', 
   }) => {
     await page.goto('/#enter');
 
-    const creatorPill = page.locator('.mobile-attribute-pill', { hasText: 'Creator Attributes' });
+    const creatorPill = page.locator('.mobile-attribute-pill', {
+      hasText: 'About you (optional)',
+    });
     await expect(creatorPill).toBeVisible();
 
     const sheet = page.locator('.bottom-sheet-drawer');
@@ -42,7 +44,9 @@ test.describe('Adversarial Stress Suite — Mobile Companion & Segmented Tabs', 
     }
 
     // Rapidly alternate between Creator and Desired drawers
-    const desiredPill = page.locator('.mobile-attribute-pill', { hasText: 'Desired Attributes' });
+    const desiredPill = page.locator('.mobile-attribute-pill', {
+      hasText: 'Who should see this? (optional)',
+    });
     for (let i = 0; i < 4; i++) {
       await creatorPill.click();
       await expect(page.locator('.bottom-sheet-title')).toHaveText(/Creator Attributes/i);
@@ -65,7 +69,9 @@ test.describe('Adversarial Stress Suite — Mobile Companion & Segmented Tabs', 
   }) => {
     await page.goto('/#enter');
 
-    const creatorPill = page.locator('.mobile-attribute-pill', { hasText: 'Creator Attributes' });
+    const creatorPill = page.locator('.mobile-attribute-pill', {
+      hasText: 'About you (optional)',
+    });
     await creatorPill.click();
 
     const sheet = page.locator('.bottom-sheet-drawer');
@@ -109,7 +115,9 @@ test.describe('Adversarial Stress Suite — Mobile Companion & Segmented Tabs', 
     await page.goto('/#enter');
 
     // Verify mobile pills visible, desktop controls hidden
-    const creatorPill = page.locator('.mobile-attribute-pill', { hasText: 'Creator Attributes' });
+    const creatorPill = page.locator('.mobile-attribute-pill', {
+      hasText: 'About you (optional)',
+    });
     await expect(creatorPill).toBeVisible();
     await expect(page.locator('.desktop-attribute-controls')).toBeHidden();
 
