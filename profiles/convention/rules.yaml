@@ -1,0 +1,61 @@
+rules:
+  - id: conv_cross_gm_player
+    rule_type: cross_match
+    trigger_attribute: role
+    trigger_value: Game Master
+    target_attribute: role
+    target_value: Player
+  - id: conv_cross_cosplayer_photo
+    rule_type: cross_match
+    trigger_attribute: role
+    trigger_value: Cosplayer
+    target_attribute: role
+    target_value: Photographer
+  - id: conv_cross_panelist_attendee
+    rule_type: cross_match
+    trigger_attribute: role
+    trigger_value: Panelist
+    target_attribute: role
+    target_value: Attendee
+  - id: conv_enrich_cosplayer
+    rule_type: enrichment
+    trigger_attribute: role
+    trigger_value: Cosplayer
+    target_attribute: interest
+    target_value: Cosplay
+  - id: conv_enrich_photographer
+    rule_type: enrichment
+    trigger_attribute: role
+    trigger_value: Photographer
+    target_attribute: interest
+    target_value: Photography
+  - id: conv_expand_tabletop
+    rule_type: expansion
+    trigger_attribute: interest
+    trigger_value: Tabletop RPG
+    target_attribute: interest
+    target_value: Board Games, Trading Cards, LARP
+  - id: conv_expand_videogames
+    rule_type: expansion
+    trigger_attribute: interest
+    trigger_value: Video Games
+    target_attribute: interest
+    target_value: Indie Games
+  - id: conv_accept_all_weekend
+    rule_type: acceptance
+    trigger_attribute: availability
+    trigger_value: All Weekend
+    target_attribute: availability
+    target_value: Morning, Afternoon, Evening, Late Night, Drop-In
+  - id: conv_accept_drop_in
+    rule_type: acceptance
+    trigger_attribute: format
+    trigger_value: Drop-In
+    target_attribute: format
+    target_value: One-Shot, Group Meetup, Casual, Beginner Friendly
+  - id: conv_excl_competitive_casual
+    rule_type: exclusion
+    trigger_attribute: format
+    trigger_value: Competitive
+    target_attribute: format
+    target_value: Casual

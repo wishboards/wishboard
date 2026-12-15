@@ -301,6 +301,24 @@ dbGroup
   });
 
 dbGroup
+  .command('reset-demo')
+  .description('Clear demo users/wishes and re-seed from the active profile (local or remote)')
+  .option('--url <url>', 'Remote Wishboard instance URL (kiosk or serverless)')
+  .option('--admin <username>', 'Admin username for remote execution', 'admin')
+  .option('--force', 'Skip production safety prompt')
+  .action(async (options, command) => {
+    try {
+      const opts = command.optsWithGlobals();
+      const { resetDemo } = await import('./commands/db.js');
+      const success = await resetDemo(opts);
+      if (!success) process.exit(1);
+    } catch (err) {
+      console.error(`\x1b[31mError resetting demo data: ${err.message}\x1b[0m`);
+      process.exit(1);
+    }
+  });
+
+dbGroup
   .command('set-ssm-token <param_name> <token_value>')
   .description('Store a database auth token in AWS SSM Parameter Store as a SecureString')
   .option('--region <region>', 'AWS region (default: us-east-1)', 'us-east-1')

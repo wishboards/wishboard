@@ -1,6 +1,6 @@
 /** @vitest-environment node */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { resetPassword, resetRules, setSsmToken } from './db.js';
+import { resetPassword, resetRules, resetDemo, setSsmToken } from './db.js';
 import { promptPassphrase } from './auth.js';
 import db from '../../server/db.js';
 
@@ -447,6 +447,55 @@ describe('reset-password script', () => {
       // In unit test without real AWS credentials, SSMClient call throws
       expect(success).toBe(false);
       expect(errOutput).toContain('Error setting SSM parameter');
+    });
+  });
+
+  describe('reset-demo script', () => {
+    const origFetch = globalThis.fetch;
+
+    beforeEach(() => {
+      globalThis.fetch = vi.fn();
+    });
+
+    afterEach(() => {
+      globalThis.fetch = origFetch;
+      vi.clearAllMocks();
+    });
+
+    it('logs dryRun locally without modifying DB', async () => {
+      let output = '';
+      const success = await resetDemo(
+        { dryRun: true },
+        (msg) => (output += msg + '\n'),
+        () => {}
+      );
+
+      expect(success).toBe(true);
+      expect(output).toContain('Would have reset and seeded demo data locally.');
+    });
+
+    it('resets demo data remotely when url is provided', async () => {
+      promptPassphrase.mockResolvedValue('admin-pass');
+      globalThis.fetch
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ token: 'admin-jwt' }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ stats: { usersCreated: 50, wishesCreated: 100 } }),
+        });
+
+      let output = '';
+      const success = await resetDemo(
+        { url: 'https://demo.wishboards.app', force: true },
+        (msg) => (output += msg + '\n'),
+        () => {}
+      );
+
+      expect(success).toBe(true);
+      expect(output).toContain('Success! Demo environment has been seeded.');
+      expect(output).toContain('Users created: 50, Wishes created: 100');
     });
   });
 });

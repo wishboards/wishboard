@@ -10,6 +10,7 @@ Profiles live in the `/profiles/` directory:
 
 - `lifestyle`: Features lifestyle identities, sticker badges, and FetLife / Phone / Email contact methods.
 - `professional`: Features conference roles, goal cross-matching rules (Hiring <-> Job Seeking), and LinkedIn / Phone / Email contact methods.
+- `convention`: Features tabletop/gaming/cosplay/meetup roles and interests, geometric SVG stickers, complementary role cross-matching (`Game Master ↔ Player`, `Cosplayer ↔ Photographer`, `Panelist ↔ Attendee`), and Discord / Telegram / Bluesky / Email contact methods.
 
 ### Profile Directory Structure
 

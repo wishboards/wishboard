@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       event_profile:
-        description: 'Deployment target to back up (all, lifestyle, professional, or ai)'
+        description: 'Deployment target to back up (all, lifestyle, professional, convention, or ai)'
         required: false
         default: 'all'
         type: choice
@@ -14,6 +14,7 @@ on:
           - all
           - lifestyle
           - professional
+          - convention
           - ai
       keep:
         description: 'Number of most recent verified backups to retain per profile'

@@ -24,6 +24,7 @@ vi.mock('./commands/auth.js', () => ({
 vi.mock('./commands/db.js', () => ({
   resetPassword: vi.fn().mockResolvedValue(true),
   resetRules: vi.fn().mockResolvedValue(true),
+  resetDemo: vi.fn().mockResolvedValue(true),
   setSsmToken: vi.fn().mockResolvedValue(true),
 }));
 
@@ -272,6 +273,12 @@ describe('wishboard CLI entrypoint', () => {
       'newpass123',
       expect.anything()
     );
+  });
+
+  it('routes to db reset-demo command', async () => {
+    const dbModule = await import('./commands/db.js');
+    await runCLI(['db', 'reset-demo', '--dry-run']);
+    expect(dbModule.resetDemo).toHaveBeenCalledWith(expect.objectContaining({ dryRun: true }));
   });
 
   it('routes to build download-fonts command', async () => {

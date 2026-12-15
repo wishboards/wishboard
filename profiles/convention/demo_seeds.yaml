@@ -1,0 +1,32 @@
+# Optional: override the default user/wish counts
+# user_count: 50
+# wish_count: 100
+actions:
+  - 'Looking for 2 more players for'
+  - 'Hosting a beginner-friendly session of'
+  - 'Seeking a photographer for a quick hall shoot of'
+  - 'Organizing a casual fan meetup for'
+  - 'Looking to trade tips and sketches on'
+  - 'Running a late-night table for'
+  - 'Grabbing coffee and chatting about'
+  - 'Putting together a group for'
+subjects:
+  - 'Root and asymmetric board games'
+  - 'a Call of Cthulhu one-shot'
+  - 'Cyberpunk and sci-fi cosplay portraits'
+  - 'indie tabletop RPG zines'
+  - 'magic & trading card commander pods'
+  - 'anime & manga sketchbooks in Artist Alley'
+  - 'retro co-op arcade and indie games'
+  - 'sci-fi worldbuilding and panel takeaways'
+  - 'low-key room party board games'
+  - 'first-time convention tips and lore'
+contexts:
+  - 'tonight at 8pm near the hotel lobby.'
+  - 'between afternoon panels.'
+  - 'in the tabletop gaming hall.'
+  - 'outside the main atrium steps.'
+  - 'over iced coffee before the next track.'
+  - 'after the evening masquerade.'
+  - 'with snacks and zero pressure.'
+  - 'all weekend—message via Wishmail!'

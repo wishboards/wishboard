@@ -1,0 +1,60 @@
+profile: convention
+branding:
+  themePreset: 'midnight'
+  accentColor: '#f59e0b'
+  boardTitle: 'Convention Wishboard'
+  tagline: 'Find tabletop tables, cosplay shoots & fan meetups'
+contact_methods:
+  - Discord
+  - Telegram
+  - Bluesky
+  - Email
+categories:
+  - id: role
+    label: Role
+    suggestions:
+      - Player
+      - Game Master
+      - Cosplayer
+      - Photographer
+      - Artist
+      - Panelist
+      - Attendee
+      - Volunteer
+  - id: interest
+    label: Interest
+    suggestions:
+      - Tabletop RPG
+      - Board Games
+      - Cosplay
+      - Photography
+      - Anime & Manga
+      - Sci-Fi & Fantasy
+      - Video Games
+      - Indie Games
+      - Artist Alley
+      - Fan Meetups
+      - Room Parties
+      - Coffee & Social
+      - Trading Cards
+      - LARP
+  - id: availability
+    label: Availability
+    suggestions:
+      - Morning
+      - Afternoon
+      - Evening
+      - Late Night
+      - All Weekend
+      - Drop-In
+  - id: format
+    label: Format
+    suggestions:
+      - One-Shot
+      - Campaign
+      - Hall Shoot
+      - Group Meetup
+      - 1-on-1 Chat
+      - Beginner Friendly
+      - Competitive
+      - Casual
