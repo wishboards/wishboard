@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.0](https://github.com/wishboards/wishboard/compare/api-v1.10.0...api-v1.11.0) (2026-12-15)
+
+
+### Features
+
+* add aggregate Wishmail inbox and fix mobile Inbox dead-end ([#738](https://github.com/wishboards/wishboard/issues/738)) ([845b589](https://github.com/wishboards/wishboard/commit/845b589fb656bc6b23bf30ce0ca461157e465e2a))
+* add wish TTL/renewal and admin profile overrides UI ([#745](https://github.com/wishboards/wishboard/issues/745)) ([e259c90](https://github.com/wishboards/wishboard/commit/e259c905d2f466bd7150f188dbd584a0dedcae99))
+
 ## [1.10.0](https://github.com/wishboards/wishboard/compare/api-v1.9.0...api-v1.10.0) (2026-11-28)
 
 
