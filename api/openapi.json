@@ -5514,6 +5514,65 @@
         }
       }
     },
+    "/api/admin/wishes/prune-expired": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Delete all expired wishes whose expires_at timestamp has passed",
+        "description": "Delete all expired wishes whose expires_at timestamp has passed",
+        "parameters": [],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete all expired wishes whose expires_at timestamp has passed response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "pruned": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "pruned"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/captive-portal": {
       "get": {
         "tags": [

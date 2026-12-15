@@ -605,4 +605,45 @@ describe('AdminPage', () => {
       expect(screen.getByLabelText(/theme preset/i)).toBeInTheDocument();
     });
   });
+
+  it('prunes expired wishes and surfaces error when pruning fails (#704)', async () => {
+    mockUser = { id: 'admin-id', username: 'admin', role: 'admin' };
+    mockToken = 'admin-token';
+
+    globalThis.fetch = vi.fn(async (input: any, init?: any) => {
+      const url = String(input);
+      if (url.includes('/api/admin/wishes/prune-expired') && init?.method === 'POST') {
+        return { ok: true, json: async () => ({ success: true, pruned: 3 }) } as any;
+      }
+      if (url.includes('/api/admin/config'))
+        return { ok: true, json: async () => ({ isProduction: false }) } as any;
+      if (url.includes('/api/config'))
+        return { ok: true, json: async () => ({ realtimeProvider: 'socketio' }) } as any;
+      return { ok: true, json: async () => [] } as any;
+    }) as any;
+
+    render(<AdminPage />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Flags/i }));
+    });
+
+    const pruneBtn = await screen.findByRole('button', { name: 'Prune Expired Wishes' });
+    fireEvent.click(pruneBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Pruned 3 expired wish(es).')).toBeInTheDocument();
+    });
+
+    vi.mocked(globalThis.fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({ error: 'Prune failed' }),
+    } as any);
+    fireEvent.click(pruneBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Failed to prune expired wishes.')).toBeInTheDocument();
+    });
+  });
 });

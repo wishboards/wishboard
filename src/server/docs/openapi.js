@@ -1588,6 +1588,13 @@ addAdminRoute({
   responseSchema: SuccessResponseSchema,
 });
 
+addAdminRoute({
+  method: 'post',
+  path: '/api/admin/wishes/prune-expired',
+  summary: 'Delete all expired wishes whose expires_at timestamp has passed',
+  responseSchema: z.object({ success: z.boolean(), pruned: z.number() }),
+});
+
 // ── 7. Captive Portal Domain ──────────────────────────────────────────────────
 
 addPortalRoute({

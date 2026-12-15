@@ -85,6 +85,7 @@ export default function ManageWishPage() {
     is_active: boolean;
     image_url?: string;
     image_id?: string;
+    expires_at?: string | null;
   } | null>(null);
   const [content, setContent] = useState('');
   const [contacts, setContacts] = useState<{ type: string; value: string }[]>([]);
@@ -224,6 +225,32 @@ export default function ManageWishPage() {
     }
   };
 
+  const handleRenew = async () => {
+    if (!wish) return;
+    setError(null);
+    setMessage(null);
+
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`/api/wishes/${encodeURIComponent(wish.id)}/manage`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ secret, action: 'renew' }),
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      setWish({ ...wish, expires_at: data.expires_at ?? null });
+      setMessage('Wish renewed!');
+    } else {
+      const data = await response.json();
+      setError(data.error || 'Failed to renew wish.');
+    }
+  };
+
   const handleDelete = () => {
     if (!wish) return;
     setShowDeleteConfirm(true);
@@ -342,6 +369,24 @@ export default function ManageWishPage() {
             )}
           </h1>
           <p style={{ marginTop: 0 }}>Edit the content of your wish or delete it permanently.</p>
+          {wish.expires_at && (
+            <p style={{ marginTop: 0, fontSize: '0.9rem', color: 'var(--wb-text-muted, #64748b)' }}>
+              Expires: {new Date(wish.expires_at).toLocaleString()}{' '}
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={handleRenew}
+                style={{
+                  marginLeft: '8px',
+                  padding: '4px 10px',
+                  fontSize: '0.85rem',
+                  minHeight: 'auto',
+                }}
+              >
+                Renew Wish
+              </button>
+            </p>
+          )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <AiSuggestionBadge count={pendingSuggestionsCount} onClick={() => setShowAiModal(true)} />

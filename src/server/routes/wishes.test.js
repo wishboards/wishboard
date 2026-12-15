@@ -1152,5 +1152,50 @@ describe('Wish creation, claim, and management API edge cases', () => {
       expect(page2.status).toBe(200);
       expect(page2.body.length).toBeGreaterThanOrEqual(1);
     });
+
+    it('excludes expired wishes, supports owner renew, and supports admin prune-expired (#704)', async () => {
+      const created = await request(app)
+        .post('/api/wishes')
+        .send({ content: 'Expiring wish', passphrase: 'alpha bravo charlie' });
+      expect(created.status).toBe(201);
+      const wishId = created.body.id;
+
+      // Force expiration in the past
+      const pastIso = new Date(Date.now() - 3600_000).toISOString();
+      await db.prepare('UPDATE wishes SET expires_at = ? WHERE id = ?').run(pastIso, wishId);
+
+      // Excluded from GET /api/wishes
+      const searchRes = await request(app)
+        .get('/api/wishes')
+        .query({ q: 'Expiring wish', ignore_attributes: 1 });
+      expect(searchRes.body.some((w) => w.id === wishId)).toBe(false);
+
+      // Owner can renew
+      const renewRes = await request(app)
+        .post(`/api/wishes/${wishId}/manage`)
+        .send({ secret: 'alpha bravo charlie', action: 'renew' });
+      expect(renewRes.status).toBe(200);
+      expect(renewRes.body.expires_at).toBeTruthy();
+
+      // Now visible again
+      const searchAfterRenew = await request(app)
+        .get('/api/wishes')
+        .query({ q: 'Expiring wish', ignore_attributes: 1 });
+      expect(searchAfterRenew.body.some((w) => w.id === wishId)).toBe(true);
+
+      // Force expiration again and prune as admin
+      await db.prepare('UPDATE wishes SET expires_at = ? WHERE id = ?').run(pastIso, wishId);
+      const adminLogin = await request(app)
+        .post('/api/users/login')
+        .send({
+          username: 'admin',
+          passphrase: process.env.WISHBOARD_ADMIN_SECRET || 'admin-board',
+        });
+      const pruneRes = await request(app)
+        .post('/api/admin/wishes/prune-expired')
+        .set('Authorization', `Bearer ${adminLogin.body.token}`);
+      expect(pruneRes.status).toBe(200);
+      expect(pruneRes.body.pruned).toBeGreaterThanOrEqual(1);
+    });
   });
 });

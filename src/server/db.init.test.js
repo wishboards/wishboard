@@ -299,6 +299,7 @@ describe('db init: pragmas, WAL, and schema', () => {
       'ALTER TABLE wishes ADD COLUMN is_active INTEGER DEFAULT 1',
       'ALTER TABLE wishes ADD COLUMN image_id TEXT',
       'ALTER TABLE wishes ADD COLUMN card_style TEXT',
+      'ALTER TABLE wishes ADD COLUMN expires_at TEXT',
       'ALTER TABLE wish_ai_suggestions ADD COLUMN suggested_content TEXT',
       'ALTER TABLE websocket_connections ADD COLUMN user_id TEXT',
       'ALTER TABLE websocket_connections ADD COLUMN sub_syslog INTEGER DEFAULT 0',
