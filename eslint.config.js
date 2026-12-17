@@ -1,5 +1,7 @@
 // `typescript-eslint` still peers `typescript <6.1.0`, which keeps us on
 // typescript 6.0.x and blocks the Dependabot TS 7 bump.
+// For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
+import storybook from 'eslint-plugin-storybook';
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -106,6 +108,8 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'off',
     },
   },
+
+  storybook.configs['flat/recommended'],
 
   // Turn off rules that conflict with Prettier — keep this last
   prettier
