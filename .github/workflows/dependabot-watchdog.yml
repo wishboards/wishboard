@@ -1,0 +1,32 @@
+name: Dependabot Watchdog
+
+# Daily sweep that alerts the owner when a Dependabot PR is stalled
+# (failing checks, conflicts, green-but-unmerged) or excluded from
+# auto-merge by policy. Maintains one tracking issue; comments only
+# when the set changes. See .github/scripts/dependabot_watchdog.py.
+
+on:
+  schedule:
+    - cron: '0 14 * * *' # daily 14:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: write
+
+jobs:
+  watchdog:
+    name: Dependabot watchdog
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out watchdog script
+        uses: actions/checkout@v7.0.1
+
+      - name: Classify Dependabot PRs and maintain tracking issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          python3 .github/scripts/dependabot_watchdog.py
+          --repo "${{ github.repository }}"
+          --assignee "${{ github.repository_owner }}"

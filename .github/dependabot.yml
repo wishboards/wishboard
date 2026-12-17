@@ -9,13 +9,22 @@ updates:
     directory: '/' # Location of package manifests
     schedule:
       interval: 'weekly'
+    # Soak period: let the ecosystem shake out bad releases first.
+    # Security updates bypass cooldown.
+    cooldown:
+      default-days: 3
+      semver-minor-days: 7
+      semver-major-days: 14
+    # Groups split by risk so the auto-merge gate stays simple:
+    # dev minor+patch and production patch auto-merge; production
+    # minors and all majors arrive individually for human review.
     groups:
-      minor-and-patch:
-        patterns:
-          - '*'
-        update-types:
-          - 'minor'
-          - 'patch'
+      dev-dependencies:
+        dependency-type: 'development'
+        update-types: ['minor', 'patch']
+      production-patches:
+        dependency-type: 'production'
+        update-types: ['patch']
     # Ignore semver-major on typescript until typescript-eslint widens peer dependency range (tracked in #492)
     ignore:
       - dependency-name: 'typescript'
@@ -24,20 +33,32 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
+    cooldown:
+      default-days: 3
+    groups:
+      actions-minor-and-patch:
+        update-types: ['minor', 'patch']
   - package-ecosystem: 'npm'
     directory: '/docs'
     schedule:
       interval: 'weekly'
+    cooldown:
+      default-days: 3
+      semver-minor-days: 7
+      semver-major-days: 14
     groups:
-      minor-and-patch:
-        patterns:
-          - '*'
-        update-types:
-          - 'minor'
-          - 'patch'
+      dev-dependencies:
+        dependency-type: 'development'
+        update-types: ['minor', 'patch']
+      production-patches:
+        dependency-type: 'production'
+        update-types: ['patch']
   # Watches image tags in docker-compose.yml (e.g. the pinned libsql-server
   # version) and opens upgrade PRs — the reviewed alternative to :latest.
+  # Image bumps change the runtime: always human-reviewed, never auto-merged.
   - package-ecosystem: 'docker-compose'
     directory: '/'
     schedule:
       interval: 'weekly'
+    cooldown:
+      default-days: 7

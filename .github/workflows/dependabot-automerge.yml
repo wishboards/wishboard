@@ -1,0 +1,144 @@
+name: Dependabot Auto-Merge
+
+# Policy (consensus Dependabot automation, adopted 2026-12-16):
+#   - Patch updates auto-merge once required checks pass.
+#   - Minor updates auto-merge for development dependencies and GitHub
+#     Actions; production minors get a human.
+#   - Major updates always get a human, regardless of age.
+#   - Anything excluded by policy is labelled `needs-human-review` and
+#     explained in a comment; the daily watchdog workflow surfaces it in a
+#     tracking issue so it cannot stall silently.
+#   - Production dependency merges get a `fix(deps):` squash subject so
+#     release-please seeds a patch release; dev-only and Actions-only
+#     merges keep their chore subject and do not seed a release. The
+#     release PR itself stays human-merged: in this repo a release
+#     publishes/deploys, so that merge is the deployment gate.
+#
+# pull_request_target is required for a write-capable GITHUB_TOKEN on
+# Dependabot PRs. This workflow never checks out or executes PR code.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  automerge:
+    name: Dependabot policy gate
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Evaluate auto-merge policy
+        id: policy
+        env:
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+          DEPENDENCY_TYPE: ${{ steps.metadata.outputs.dependency-type }}
+          ECOSYSTEM: ${{ steps.metadata.outputs.package-ecosystem }}
+          UPDATED_JSON: ${{ steps.metadata.outputs.updated-dependencies-json }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+
+          update_type = os.environ.get("UPDATE_TYPE", "")
+          dependency_type = os.environ.get("DEPENDENCY_TYPE", "")
+          ecosystem = os.environ.get("ECOSYSTEM", "")
+          title = os.environ.get("PR_TITLE", "")
+
+          # Per-dependency check when metadata is available; a grouped PR is
+          # eligible only if every dependency in it is eligible.
+          deps = []
+          try:
+              deps = json.loads(os.environ.get("UPDATED_JSON") or "[]")
+          except json.JSONDecodeError:
+              deps = []
+
+          def dep_eligible(dep):
+              ut = dep.get("update-type", "")
+              dt = dep.get("dependency-type", "")
+              if ut == "version-update:semver-patch":
+                  return True
+              if ut == "version-update:semver-minor" and (
+                  "development" in dt or ecosystem == "github-actions"
+              ):
+                  return True
+              return False
+
+          if deps:
+              eligible = all(dep_eligible(d) for d in deps)
+              touches_production = any(
+                  "production" in d.get("dependency-type", "") for d in deps
+              )
+          else:
+              eligible = update_type == "version-update:semver-patch" or (
+                  update_type == "version-update:semver-minor"
+                  and ("development" in dependency_type or ecosystem == "github-actions")
+              )
+              touches_production = "production" in dependency_type
+
+          # Docker image tag bumps change the runtime; always human-reviewed.
+          if ecosystem == "docker-compose":
+              eligible = False
+
+          subject = ""
+          if eligible and touches_production and ecosystem == "npm":
+              # Seed a patch release via release-please.
+              subject = re.sub(r"^(chore|build)\(deps[^)]*\):", "fix(deps):", title)
+              if subject == title:
+                  subject = "fix(deps): " + title
+
+          reason = (
+              f"update-type={update_type or 'unknown'}, "
+              f"dependency-type={dependency_type or 'unknown'}, "
+              f"ecosystem={ecosystem or 'unknown'}"
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"eligible={'true' if eligible else 'false'}\n")
+              fh.write(f"subject={subject}\n")
+              fh.write(f"reason={reason}\n")
+          print(f"eligible={eligible} ({reason}) subject={subject!r}")
+          PY
+
+      - name: Enable auto-merge (required checks still gate the merge)
+        if: steps.policy.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          SUBJECT: ${{ steps.policy.outputs.subject }}
+        run: |
+          if [ -n "$SUBJECT" ]; then
+            gh pr merge --auto --squash --subject "$SUBJECT" "$PR_URL"
+          else
+            gh pr merge --auto --squash "$PR_URL"
+          fi
+
+      - name: Label and explain policy exclusion
+        if: steps.policy.outputs.eligible != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REASON: ${{ steps.policy.outputs.reason }}
+        run: |
+          gh label create needs-human-review \
+            --description "Excluded from Dependabot auto-merge policy; needs human review" \
+            --color D93F0B --force
+          gh pr edit "$PR_NUMBER" --add-label needs-human-review
+          marker="<!-- dependabot-policy-exclusion -->"
+          existing=$(gh api "repos/${{ github.repository }}/issues/$PR_NUMBER/comments" \
+            --jq "[.[] | select(.body | contains(\"$marker\"))] | length")
+          if [ "$existing" = "0" ]; then
+            gh pr comment "$PR_NUMBER" --body "$marker
+          **Excluded from auto-merge by policy** ($REASON).
+
+          Auto-merge covers patch updates, development-dependency minors, and GitHub Actions minors once required checks pass. Production minors, all majors, and Docker image bumps wait for human review. The daily Dependabot watchdog tracks this PR in its tracking issue until it is merged or closed."
+          fi
