@@ -90,6 +90,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Build
         run: npm run build --if-present
+      - name: Check client bundle payload budget
+        run: npm run build:budget
       - name: Test and Coverage
         run: |
           echo "## Unit Tests & Coverage" >> $GITHUB_STEP_SUMMARY

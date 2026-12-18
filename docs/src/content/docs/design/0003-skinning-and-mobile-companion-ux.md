@@ -221,3 +221,31 @@ To ensure operational resilience and eliminate stored Cross-Site Scripting (XSS)
 | **Phase 2** | **Tactile Card Personalization**      | `wishes.card_style` column, zero-clutter swatches on `WishPreview`, `WishCard` rendering on Display and Search, `npm run api:spec`.           | Snapshot tests for `WishCard`, API schema contract tests.                  |
 | **Phase 3** | **Mobile Companion UX**               | `<BottomSheet>` component, 5-tab `MobileBottomBar`, single-screen `HomePage` and `EnterWishPage`, sticky search chips.                        | Mobile viewport Playwright tests (`iPhone 14`, `Pixel 7`).                 |
 | **Phase 4** | **Host Branding Studio**              | `settings` table, `PUT /api/admin/branding`, raster-only image upload (`PNG`, `JPG`, `WebP`), live WebSocket broadcast, `npm run api:spec`.   | Admin integration tests, S3 vs. Local FS upload tests.                     |
+
+---
+
+## 7. Theme-Token Audit Exemptions & CI Payload Budget (#750)
+
+### 7.1 Intentional `--wb-*` Token Exemptions
+
+All UI chrome in `src/client/src/components/` and `src/client/src/pages/` consumes `--wb-*` semantic tokens (with sensible fallbacks). The following five categories are intentionally exempt from `--wb-*` token migration:
+
+| Category                                           | Location(s)                                                 | Rationale                                                                                                   |
+| :------------------------------------------------- | :---------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| **Identity Sticker SVGs**                          | `src/client/src/components/AttributeInput.tsx`              | Fixed semantic icon strokes (`#d81b60`, `#1565c0`) for gender/identity sticker glyphs.                      |
+| **QR Code High-Contrast Scanability**              | `src/client/src/pages/EnterWishPage.tsx`                    | Camera QR scanners require dark-on-white contrast (`bgColor="#ffffff"`, `fgColor="#0f172a"`) in all themes. |
+| **Printable 8.5×11" Flyer**                        | `src/client/src/pages/PosterPage.tsx`                       | Fixed white-paper print palette (`#fff`, `#333`, `#1a73e8`, `#ff6b6b`, `#b91717`), independent of dark UI.  |
+| **Canvas 2D & Camera Viewfinder**                  | `src/client/src/components/WishScanner.tsx`                 | `<canvas>` 2D stroke (`#1a73e8`) and camera viewfinder backdrop (`#000`) do not participate in CSS theming. |
+| **Branding Studio Presets & Tactile Card Preview** | `src/client/src/components/admin/BrandingStudioSection.tsx` | Preset palette definitions, color-picker defaults, and live mock card/theme preview swatches.               |
+
+### 7.2 Client Initial-Load Payload Budget
+
+To protect captive-portal and kiosk first-load performance on local hardware (e.g., Raspberry Pi 4 Wi-Fi hotspots), CI enforces gzipped initial-load payload caps via `npm run build:budget` (`scripts/check-bundle-budget.js`):
+
+| Asset Category  | Recorded Baseline (gzip) | CI Cap (+10% Headroom) | Scope                                                                                                               |
+| :-------------- | :----------------------- | :--------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| **Initial JS**  | `276,009` B              | `303,610` B            | `<script type="module" src="/assets/...">` and `<link rel="modulepreload" href="/assets/...">` in `dist/index.html` |
+| **Initial CSS** | `10,568` B               | `11,625` B             | `<link rel="stylesheet" href="/assets/...">` in `dist/index.html`                                                   |
+
+- **Lazy-Loaded Chunks Excluded:** `scripts/check-bundle-budget.js` parses `dist/index.html` rather than scanning all of `dist/assets/`. Dynamically imported chunks (`WishScanner`, the ~15.5 MB `cardProcessor` OpenCV bundle, and `scanner.worker`) are excluded from the initial-load budget so scanner capabilities do not penalize first-paint metrics.
+- **Updating Caps:** Any change that increases initial JS or CSS beyond +10% of the recorded baseline fails CI and requires either code-splitting/tree-shaking or an explicit architectural review updating `BASELINES` in `scripts/check-bundle-budget.js`.

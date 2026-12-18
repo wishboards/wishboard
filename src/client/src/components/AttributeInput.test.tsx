@@ -126,7 +126,7 @@ describe('AttributeInput', () => {
 
     expect(screen.getByText('Conflicting attributes selected')).toBeInTheDocument();
     const input = screen.getByPlaceholderText('Enter gender');
-    expect(input.style.borderColor).toBe('rgb(229, 57, 53)');
+    expect(input.style.borderColor).toBe('var(--wb-danger, #e53935)');
   });
 
   it('renders flag and heart sticker types correctly across categories', () => {

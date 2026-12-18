@@ -79,7 +79,11 @@ const CpuCard = ({ samples }: { samples: OsSample[] }) => {
         <ResponsiveContainer width="100%" height={70}>
           <AreaChart data={samples} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
             <GradDef id="grad-cpu" color={C.blue} />
-            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--wb-border-subtle, #1f2937)"
+              vertical={false}
+            />
             <XAxis
               dataKey="ts"
               tickFormatter={formatShortTime}
@@ -123,7 +127,11 @@ const HeapCard = ({ samples }: { samples: OsSample[] }) => {
         <ResponsiveContainer width="100%" height={70}>
           <AreaChart data={samples} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
             <GradDef id="grad-heap" color={C.purple} />
-            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--wb-border-subtle, #1f2937)"
+              vertical={false}
+            />
             <XAxis
               dataKey="ts"
               tickFormatter={formatShortTime}
@@ -167,7 +175,11 @@ const RssCard = ({ samples }: { samples: OsSample[] }) => {
         <ResponsiveContainer width="100%" height={70}>
           <AreaChart data={samples} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
             <GradDef id="grad-rss" color={C.pink} />
-            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--wb-border-subtle, #1f2937)"
+              vertical={false}
+            />
             <XAxis
               dataKey="ts"
               tickFormatter={formatShortTime}
@@ -206,7 +218,11 @@ const LoadCard = ({ samples }: { samples: OsSample[] }) => {
         <ResponsiveContainer width="100%" height={70}>
           <AreaChart data={samples} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
             <GradDef id="grad-load" color={C.teal} />
-            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--wb-border-subtle, #1f2937)"
+              vertical={false}
+            />
             <XAxis
               dataKey="ts"
               tickFormatter={formatShortTime}
@@ -249,7 +265,11 @@ const RequestRateCard = ({ samples }: { samples: HttpSample[] }) => {
         <ResponsiveContainer width="100%" height={70}>
           <AreaChart data={samples} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
             <GradDef id="grad-req" color={C.green} />
-            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--wb-border-subtle, #1f2937)"
+              vertical={false}
+            />
             <XAxis
               dataKey="ts"
               tickFormatter={formatShortTime}
@@ -294,7 +314,11 @@ const ErrorRateCard = ({ samples }: { samples: HttpSample[] }) => {
       {samples.length > 1 ? (
         <ResponsiveContainer width="100%" height={70}>
           <LineChart data={samples} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--wb-border-subtle, #1f2937)"
+              vertical={false}
+            />
             <XAxis
               dataKey="ts"
               tickFormatter={formatShortTime}
@@ -355,7 +379,11 @@ const LatencyCard = ({ samples }: { samples: HttpSample[] }) => {
             margin={{ top: 2, right: 0, left: 0, bottom: 0 }}
           >
             <GradDef id="grad-lat" color={C.purple} />
-            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--wb-border-subtle, #1f2937)"
+              vertical={false}
+            />
             <XAxis
               dataKey="ts"
               tickFormatter={formatShortTime}
@@ -406,7 +434,7 @@ export default function LocalMetricsDashboard({
     );
 
   return (
-    <div style={{ color: '#e5e7eb' }}>
+    <div style={{ color: 'var(--wb-text-primary, #e5e7eb)' }}>
       <MetricsToolbar
         loading={loading}
         autoRefresh={autoRefresh}
@@ -419,7 +447,13 @@ export default function LocalMetricsDashboard({
       {error && <ErrorBanner error={error} />}
 
       {loading && !data && (
-        <div style={{ color: '#6b7280', fontSize: '13px', padding: '24px 0' }}>
+        <div
+          style={{
+            color: 'var(--wb-text-muted, #6b7280)',
+            fontSize: '13px',
+            padding: '24px 0',
+          }}
+        >
           Loading metrics…
         </div>
       )}
@@ -443,7 +477,13 @@ export default function LocalMetricsDashboard({
         </>
       )}
 
-      <p style={{ fontSize: '11px', color: '#374151', marginTop: '4px' }}>
+      <p
+        style={{
+          fontSize: '11px',
+          color: 'var(--wb-text-muted, #374151)',
+          marginTop: '4px',
+        }}
+      >
         Sampled every {data ? data.intervalMs / 1000 : 5}s. Up to 60 minutes of history retained.
       </p>
     </div>

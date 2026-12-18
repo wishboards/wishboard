@@ -140,7 +140,10 @@ export default function AttributeInput({
         placeholder={placeholder}
         style={
           warning
-            ? { borderColor: '#e53935', boxShadow: '0 0 4px rgba(229, 57, 53, 0.4)' }
+            ? {
+                borderColor: 'var(--wb-danger, #e53935)',
+                boxShadow: '0 0 4px rgba(229, 57, 53, 0.4)',
+              }
             : undefined
         }
       />
@@ -148,7 +151,7 @@ export default function AttributeInput({
         <div
           className="attribute-input-warning"
           style={{
-            color: '#e53935',
+            color: 'var(--wb-danger, #e53935)',
             fontSize: '13px',
             marginTop: '4px',
             display: 'flex',

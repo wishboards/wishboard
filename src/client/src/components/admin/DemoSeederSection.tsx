@@ -44,11 +44,11 @@ export default function DemoSeederSection({
           style={{
             marginTop: '48px',
             padding: '16px',
-            border: '1px solid #ff4444',
+            border: '1px solid var(--wb-danger, #ff4444)',
             borderRadius: '8px',
           }}
         >
-          <h2 style={{ color: '#ff4444' }}>Demo Seeder</h2>
+          <h2 style={{ color: 'var(--wb-danger, #ff4444)' }}>Demo Seeder</h2>
           <p>
             Generate simulated users and wishes for testing.{' '}
             <strong>Warning: This clears existing demo data.</strong>
@@ -57,7 +57,11 @@ export default function DemoSeederSection({
             type="button"
             className="secondary-button"
             onClick={runSeeder}
-            style={{ marginTop: '12px', borderColor: '#ff4444', color: '#ff4444' }}
+            style={{
+              marginTop: '12px',
+              borderColor: 'var(--wb-danger, #ff4444)',
+              color: 'var(--wb-danger, #ff4444)',
+            }}
           >
             Run Seeder
           </button>
@@ -69,7 +73,7 @@ export default function DemoSeederSection({
           style={{
             marginTop: '48px',
             padding: '16px',
-            border: '1px dashed #888',
+            border: '1px dashed var(--wb-border-subtle, #888)',
             borderRadius: '8px',
           }}
         >
@@ -79,7 +83,13 @@ export default function DemoSeederSection({
             <code>demo_seeds.yaml</code> file in your profile directory with <code>actions</code>,{' '}
             <code>subjects</code>, and <code>contexts</code> arrays.
           </p>
-          <p style={{ marginTop: '8px', fontSize: '0.9em', color: '#888' }}>
+          <p
+            style={{
+              marginTop: '8px',
+              fontSize: '0.9em',
+              color: 'var(--wb-text-muted, #888)',
+            }}
+          >
             See <code>docs/EVENT_PROFILES.md</code> for details on the demo seed format.
           </p>
         </section>
