@@ -87,7 +87,6 @@ const preview: Preview = {
     theme: {
       name: 'Theme Preset',
       description: 'Global Theme Preset for Wishboard',
-      defaultValue: 'midnight',
       toolbar: {
         icon: 'mirror',
         items: [
@@ -102,7 +101,6 @@ const preview: Preview = {
     paper: {
       name: 'Card Paper Tint',
       description: 'Default 3x5 Index Card Paper Swatch',
-      defaultValue: 'ivory',
       toolbar: {
         icon: 'document',
         items: [
@@ -146,6 +144,7 @@ const preview: Preview = {
       );
     },
   ],
+  initialGlobals: { theme: 'midnight', paper: 'ivory' },
 };
 
 export default preview;
