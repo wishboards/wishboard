@@ -15,6 +15,7 @@ import { sanitizeSvg, sanitizeStickerImageSrc } from '../../shared/svgSanitizer.
 import {
   listProposals,
   updateProposalPayload,
+  convertProposalToRule,
   approveProposal,
   mapProposalAsAlias,
   dismissProposal,
@@ -444,17 +445,43 @@ router.get('/proposals', requireAdmin, async (req, res) => {
 });
 
 router.patch('/proposals/:id', requireAdmin, async (req, res) => {
-  const payload =
-    req.body && typeof req.body === 'object' && 'payload' in req.body ? req.body.payload : req.body;
-  const updated = await updateProposalPayload(req.params.id, payload);
-  if (!updated) {
-    return res.status(404).json({ error: 'Proposal not found.' });
+  try {
+    const payload =
+      req.body && typeof req.body === 'object' && 'payload' in req.body
+        ? req.body.payload
+        : req.body;
+    const updated = await updateProposalPayload(req.params.id, payload);
+    if (!updated) {
+      return res.status(404).json({ error: 'Proposal not found.' });
+    }
+    logger.info('Admin updated proposal payload', {
+      admin_user_id: req.user.id,
+      proposal_id: updated.id,
+    });
+    res.json({ success: true, proposal: updated });
+  } catch (err) {
+    return handleProposalError(err, res);
   }
-  logger.info('Admin updated proposal payload', {
-    admin_user_id: req.user.id,
-    proposal_id: updated.id,
-  });
-  res.json({ success: true, proposal: updated });
+});
+
+router.post('/proposals/:id/convert', requireAdmin, async (req, res) => {
+  try {
+    const payload =
+      req.body && typeof req.body === 'object' && 'payload' in req.body
+        ? req.body.payload
+        : req.body;
+    const converted = await convertProposalToRule(req.params.id, payload);
+    if (!converted) {
+      return res.status(404).json({ error: 'Proposal not found.' });
+    }
+    logger.info('Admin converted taxonomy proposal to rule', {
+      admin_user_id: req.user.id,
+      proposal_id: converted.id,
+    });
+    res.json({ success: true, proposal: converted });
+  } catch (err) {
+    return handleProposalError(err, res);
+  }
 });
 
 router.post('/proposals/:id/approve', requireAdmin, async (req, res) => {

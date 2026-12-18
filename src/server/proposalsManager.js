@@ -7,6 +7,13 @@ import { sanitizeSvg, sanitizeStickerImageSrc } from '../shared/svgSanitizer.js'
 
 export const VALID_PROPOSAL_TYPES = new Set(['category', 'suggestion', 'rule', 'sticker']);
 export const VALID_PROPOSAL_STATUSES = new Set(['pending', 'approved', 'dismissed']);
+export const VALID_RULE_TYPES = new Set([
+  'enrichment',
+  'acceptance',
+  'expansion',
+  'cross_match',
+  'exclusion',
+]);
 export const DEFAULT_QUORUM_THRESHOLD = 3;
 
 export const PII_PATTERN =
@@ -284,6 +291,149 @@ export async function updateProposalPayload(id, payload) {
         "UPDATE taxonomy_proposals SET proposed_payload_json = ?, updated_at = ? WHERE id = ? AND status = 'pending'"
       )
       .run(JSON.stringify(sanitized), now, existing.id);
+
+    if (!result?.changes) {
+      const latest = await getProposalById(existing.id);
+      throw new ProposalValidationError(`Proposal is already ${latest?.status ?? 'processed'}`, {
+        status: 409,
+      });
+    }
+
+    return getProposalById(existing.id);
+  });
+}
+
+function validateRulePayloadFields(payload) {
+  if (!isPlainObject(payload)) {
+    throw new ProposalValidationError('Rule payload must be an object', {
+      status: 400,
+      errors: [
+        {
+          severity: 'error',
+          code: 'INVALID_RULE_PAYLOAD',
+          message: 'Rule payload must be an object',
+        },
+      ],
+    });
+  }
+
+  const ruleType = typeof payload.rule_type === 'string' ? payload.rule_type.trim() : '';
+  const triggerAttribute =
+    typeof payload.trigger_attribute === 'string' ? payload.trigger_attribute.trim() : '';
+  const triggerValue =
+    typeof payload.trigger_value === 'string' ? payload.trigger_value.trim() : '';
+  const targetAttribute =
+    typeof payload.target_attribute === 'string' ? payload.target_attribute.trim() : '';
+  const targetValue = typeof payload.target_value === 'string' ? payload.target_value.trim() : '';
+
+  const errors = [];
+  if (!VALID_RULE_TYPES.has(ruleType)) {
+    errors.push({
+      severity: 'error',
+      code: 'INVALID_RULE_TYPE',
+      message: `rule_type must be one of: ${Array.from(VALID_RULE_TYPES).join(', ')}`,
+    });
+  }
+  if (!triggerAttribute) {
+    errors.push({
+      severity: 'error',
+      code: 'MISSING_TRIGGER_ATTRIBUTE',
+      message: 'trigger_attribute is required',
+    });
+  }
+  if (!triggerValue) {
+    errors.push({
+      severity: 'error',
+      code: 'MISSING_TRIGGER_VALUE',
+      message: 'trigger_value is required',
+    });
+  }
+  if (!targetAttribute) {
+    errors.push({
+      severity: 'error',
+      code: 'MISSING_TARGET_ATTRIBUTE',
+      message: 'target_attribute is required',
+    });
+  }
+  if (!targetValue) {
+    errors.push({
+      severity: 'error',
+      code: 'MISSING_TARGET_VALUE',
+      message: 'target_value is required',
+    });
+  }
+
+  if (errors.length > 0) {
+    throw new ProposalValidationError(errors.map((e) => e.message).join('; '), {
+      status: 400,
+      errors,
+    });
+  }
+
+  const contextAttribute =
+    typeof payload.context_attribute === 'string' ? payload.context_attribute.trim() : '';
+  const contextValue =
+    typeof payload.context_value === 'string' ? payload.context_value.trim() : '';
+
+  return {
+    rule_type: ruleType,
+    trigger_attribute: triggerAttribute,
+    trigger_value: triggerValue,
+    target_attribute: targetAttribute,
+    target_value: targetValue,
+    ...(contextAttribute ? { context_attribute: contextAttribute } : {}),
+    ...(contextValue ? { context_value: contextValue } : {}),
+  };
+}
+
+/**
+ * Converts a pending proposal (e.g. `suggestion`) into `proposal_type: 'rule'`
+ * with validated rule payload fields, guarding against `(normalized_key, 'rule')`
+ * uniqueness collisions.
+ *
+ * @param {number|string} id
+ * @param {Record<string, unknown>} payload
+ */
+export async function convertProposalToRule(id, payload) {
+  return withProposalWriteLock(async () => {
+    const existing = await getProposalById(id);
+    if (!existing) return null;
+    if (existing.status !== 'pending') {
+      throw new ProposalValidationError(`Proposal is already ${existing.status}`, { status: 409 });
+    }
+
+    const sanitized = sanitizeProposalPayload(payload);
+    const rulePayload = validateRulePayloadFields(sanitized);
+
+    if (existing.proposal_type !== 'rule') {
+      const collision = await db
+        .prepare(
+          'SELECT id, status FROM taxonomy_proposals WHERE normalized_key = ? AND proposal_type = ? AND id != ?'
+        )
+        .get(existing.normalized_key, 'rule', existing.id);
+      if (collision) {
+        throw new ProposalValidationError(
+          `A rule proposal with key "${existing.normalized_key}" already exists`,
+          {
+            status: 409,
+            errors: [
+              {
+                severity: 'error',
+                code: 'PROPOSAL_KEY_CONFLICT',
+                message: `A rule proposal with key "${existing.normalized_key}" already exists`,
+              },
+            ],
+          }
+        );
+      }
+    }
+
+    const now = new Date().toISOString();
+    const result = await db
+      .prepare(
+        "UPDATE taxonomy_proposals SET proposal_type = 'rule', proposed_payload_json = ?, updated_at = ? WHERE id = ? AND status = 'pending'"
+      )
+      .run(JSON.stringify(rulePayload), now, existing.id);
 
     if (!result?.changes) {
       const latest = await getProposalById(existing.id);

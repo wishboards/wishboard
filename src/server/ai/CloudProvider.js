@@ -5,6 +5,7 @@ import {
   normalizeProposalKey,
   sanitizeProposalPayload,
   VALID_PROPOSAL_TYPES,
+  VALID_RULE_TYPES,
   PII_PATTERN,
 } from '../proposalsManager.js';
 
@@ -263,7 +264,12 @@ Your job is to analyze wish content and return structured suggestions:
 2. "suggestedDesiredAttributes": Attributes describing the person/people they are seeking to meet.
 3. "suggestedContent": (Optional string or null) A more concise version of the wish text for a physical 3x5 index card.
 
-4. "unmappedSignals": (Optional array, max 10 items) Identity, role, interest, or relationship terms expressed in the wish that do NOT match any term in the Allowed Categories and Taxonomy above. Each item must be { "proposal_type": "category" | "suggestion" | "rule" | "sticker", "key": "normalized lowercase term", "payload": { "categoryId": "best_category_id", "term": "normalized term" } }. NEVER include raw wish prose, user identifiers, or personal details in unmappedSignals.
+4. "unmappedSignals": (Optional array, max 10 items) Identity, role, interest, or relationship terms or matching relationships expressed in the wish that do NOT match any term or rule in the Allowed Categories and Taxonomy above. Each item must be { "proposal_type": "category" | "suggestion" | "rule" | "sticker", "key": "normalized lowercase term", "payload": ... }.
+   Use these per-type payload schemas and selection criteria:
+   - "suggestion" (new term for an existing category) or "sticker" (new visual badge): { "categoryId": "best_category_id", "term": "normalized term" }
+   - "category" (new attribute dimension not covered by any existing category): { "id": "snake_case_id", "label": "Display Label", "suggestions": ["term1", "term2"] }
+   - "rule" (matching relationship between terms/attributes — use for synonym "expansion", implicit "enrichment", complementary "cross_match", broad "acceptance", or hard "exclusion"): { "rule_type": "expansion" | "enrichment" | "cross_match" | "acceptance" | "exclusion", "trigger_attribute": "category_id", "trigger_value": "term", "target_attribute": "category_id", "target_value": "term", "context_attribute": "optional_category_id", "context_value": "optional_term" }
+   NEVER include raw wish prose, user identifiers, or personal details in unmappedSignals.
 
 Allowed Categories and Taxonomy:
 ${taxonomyDescription}
@@ -364,6 +370,34 @@ Existing Desired Attributes: ${JSON.stringify(existingDesiredAttributes)}`;
 
 const MAX_UNMAPPED_SIGNALS = 10;
 
+const REQUIRED_RULE_FIELDS = [
+  'trigger_attribute',
+  'trigger_value',
+  'target_attribute',
+  'target_value',
+];
+
+function normalizeRuleSignalPayload(sanitizedPayload) {
+  const ruleType =
+    typeof sanitizedPayload.rule_type === 'string' ? sanitizedPayload.rule_type.trim() : '';
+  if (!VALID_RULE_TYPES.has(ruleType)) return null;
+
+  const normalized = { rule_type: ruleType };
+  for (const field of REQUIRED_RULE_FIELDS) {
+    const val = typeof sanitizedPayload[field] === 'string' ? sanitizedPayload[field].trim() : '';
+    if (!val || PII_PATTERN.test(val)) return null;
+    normalized[field] = val;
+  }
+
+  for (const optField of ['context_attribute', 'context_value']) {
+    if (typeof sanitizedPayload[optField] === 'string' && sanitizedPayload[optField].trim()) {
+      normalized[optField] = sanitizedPayload[optField].trim();
+    }
+  }
+
+  return normalized;
+}
+
 function normalizeUnmappedSignals(rawSignals) {
   if (!Array.isArray(rawSignals)) return [];
   const results = [];
@@ -382,6 +416,12 @@ function normalizeUnmappedSignals(rawSignals) {
     const key = normalizeProposalKey(item.key);
     if (!key || key.length < 3 || key.length > 80 || PII_PATTERN.test(key)) continue;
 
+    let payload = sanitizeProposalPayload(item.payload ?? {});
+    if (proposalType === 'rule') {
+      payload = normalizeRuleSignalPayload(payload);
+      if (!payload) continue;
+    }
+
     const dedupeKey = `${proposalType}:${key}`;
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
@@ -389,7 +429,7 @@ function normalizeUnmappedSignals(rawSignals) {
     results.push({
       proposal_type: proposalType,
       key,
-      payload: sanitizeProposalPayload(item.payload ?? {}),
+      payload,
     });
   }
 

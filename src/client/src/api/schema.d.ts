@@ -3135,6 +3135,69 @@ export interface paths {
     };
     trace?: never;
   };
+  '/api/admin/proposals/{id}/convert': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Convert pending taxonomy proposal into a rule proposal
+     * @description Convert pending taxonomy proposal into a rule proposal
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': components['schemas']['ConvertProposalToRuleInput'];
+        };
+      };
+      responses: {
+        /** @description Convert pending taxonomy proposal into a rule proposal response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProposalMutationResponse'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/proposals/{id}/approve': {
     parameters: {
       query?: never;
@@ -4332,6 +4395,22 @@ export interface components {
       payload: {
         [key: string]: unknown;
       };
+    };
+    ConvertProposalToRuleInput: {
+      /** @enum {string} */
+      rule_type: 'enrichment' | 'acceptance' | 'expansion' | 'cross_match' | 'exclusion';
+      /** @example interests */
+      trigger_attribute: string;
+      /** @example rope */
+      trigger_value: string;
+      /** @example interests */
+      target_attribute: string;
+      /** @example bondage */
+      target_value: string;
+      /** @example role */
+      context_attribute?: string;
+      /** @example switch */
+      context_value?: string;
     };
     ApproveProposalInput: {
       payloadOverride?: {

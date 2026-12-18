@@ -618,4 +618,92 @@ describe('GovernanceQueueSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Export YAML' }));
     await waitFor(() => expect(onSessionExpiredMock).toHaveBeenCalledTimes(3));
   });
+
+  it('converts a pending suggestion to a rule proposal via the Convert to Rule form', async () => {
+    const convertCalls: unknown[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      const urlStr = String(url);
+      if (!init?.method || init.method === 'GET') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            proposals: [SAMPLE_PROPOSALS[0]],
+            quorumThreshold: 3,
+            belowQuorumCount: 0,
+          }),
+        } as Response;
+      }
+      if (urlStr.includes('/convert')) {
+        convertCalls.push(JSON.parse(String(init.body)));
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            success: true,
+            proposal: {
+              ...SAMPLE_PROPOSALS[0],
+              proposal_type: 'rule',
+              proposed_payload: JSON.parse(String(init.body)),
+            },
+          }),
+        } as Response;
+      }
+      return { ok: false, status: 500, json: async () => ({ error: 'Unexpected' }) } as Response;
+    });
+
+    render(
+      <GovernanceQueueSection
+        authHeader={{ Authorization: 'Bearer admin-token' }}
+        setMessage={setMessageMock}
+        setError={setErrorMock}
+        refreshCounter={0}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Convert to Rule' }));
+
+    // Pre-filled from normalized_key and categoryId
+    expect((screen.getByLabelText('Convert trigger attribute') as HTMLInputElement).value).toBe(
+      'interests'
+    );
+    expect((screen.getByLabelText('Convert trigger value') as HTMLInputElement).value).toBe(
+      'fire-play'
+    );
+
+    // Empty target value triggers validation error
+    fireEvent.click(screen.getByRole('button', { name: 'Save Rule Proposal' }));
+    expect(setErrorMock).toHaveBeenCalledWith(
+      'Trigger and target attributes and values are required.'
+    );
+
+    // Cancel closes the form
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Convert rule type')).toBeNull();
+
+    // Re-open, fill, and submit
+    fireEvent.click(screen.getByRole('button', { name: 'Convert to Rule' }));
+    fireEvent.change(screen.getByLabelText('Convert rule type'), {
+      target: { value: 'enrichment' },
+    });
+    fireEvent.change(screen.getByLabelText('Convert target value'), {
+      target: { value: 'bondage' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Rule Proposal' }));
+
+    await waitFor(() =>
+      expect(setMessageMock).toHaveBeenCalledWith(
+        'Converted "fire-play" to rule proposal. Review and click "Approve Rule" to validate & promote.'
+      )
+    );
+    expect(convertCalls).toEqual([
+      {
+        rule_type: 'enrichment',
+        trigger_attribute: 'interests',
+        trigger_value: 'fire-play',
+        target_attribute: 'interests',
+        target_value: 'bondage',
+      },
+    ]);
+  });
 });

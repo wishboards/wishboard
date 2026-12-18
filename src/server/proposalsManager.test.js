@@ -485,4 +485,106 @@ describe('proposalsManager', () => {
     const after = await pm.getProposalById(suggProp.id);
     expect(after.status).toBe('pending');
   });
+
+  it('converts a pending suggestion into a rule proposal, enforces uniqueness/validation, and gates approval via validateRuleset', async () => {
+    await pm.harvestSignals([
+      {
+        proposal_type: 'suggestion',
+        key: 'shibari',
+        payload: { categoryId: 'interests', term: 'shibari' },
+      },
+      {
+        proposal_type: 'suggestion',
+        key: 'conflict-role',
+        payload: { categoryId: 'role', term: 'conflict-role' },
+      },
+    ]);
+
+    const { proposals } = await pm.listProposals({ includeBelowQuorum: true });
+    const shibari = proposals.find((p) => p.normalized_key === 'shibari');
+    const conflict = proposals.find((p) => p.normalized_key === 'conflict-role');
+
+    // Nonexistent id -> null
+    await expect(
+      pm.convertProposalToRule(999999, {
+        rule_type: 'expansion',
+        trigger_attribute: 'interests',
+        trigger_value: 'shibari',
+        target_attribute: 'interests',
+        target_value: 'bondage',
+      })
+    ).resolves.toBeNull();
+
+    // Missing/invalid rule fields -> 400
+    await expect(
+      pm.convertProposalToRule(shibari.id, { rule_type: 'invalid_type', trigger_attribute: '' })
+    ).rejects.toMatchObject({ status: 400 });
+
+    // Valid conversion -> proposal_type becomes 'rule'
+    const converted = await pm.convertProposalToRule(shibari.id, {
+      rule_type: 'expansion',
+      trigger_attribute: 'interests',
+      trigger_value: 'shibari',
+      target_attribute: 'interests',
+      target_value: 'bondage',
+    });
+    expect(converted.proposal_type).toBe('rule');
+    expect(converted.proposed_payload).toEqual({
+      rule_type: 'expansion',
+      trigger_attribute: 'interests',
+      trigger_value: 'shibari',
+      target_attribute: 'interests',
+      target_value: 'bondage',
+    });
+
+    // Collision: another suggestion with same normalized_key cannot convert if (key, 'rule') exists -> 409
+    await db
+      .prepare(
+        `INSERT INTO taxonomy_proposals (normalized_key, proposal_type, proposed_payload_json, occurrence_count, status, created_at, updated_at)
+         VALUES (?, 'suggestion', '{}', 1, 'pending', ?, ?)`
+      )
+      .run('shibari', new Date().toISOString(), new Date().toISOString());
+    const { proposals: afterList } = await pm.listProposals({ includeBelowQuorum: true });
+    const dupSugg = afterList.find(
+      (p) => p.normalized_key === 'shibari' && p.proposal_type === 'suggestion'
+    );
+    await expect(
+      pm.convertProposalToRule(dupSugg.id, {
+        rule_type: 'expansion',
+        trigger_attribute: 'interests',
+        trigger_value: 'shibari',
+        target_attribute: 'interests',
+        target_value: 'bondage',
+      })
+    ).rejects.toMatchObject({ status: 409 });
+
+    // Approve converted rule -> succeeds
+    const approved = await pm.approveProposal(converted.id);
+    expect(approved.proposal.status).toBe('approved');
+    expect(approved.promoted.type).toBe('rule');
+
+    // Converting an already approved proposal -> 409
+    await expect(
+      pm.convertProposalToRule(converted.id, {
+        rule_type: 'expansion',
+        trigger_attribute: 'interests',
+        trigger_value: 'shibari',
+        target_attribute: 'interests',
+        target_value: 'bondage',
+      })
+    ).rejects.toMatchObject({ status: 409 });
+
+    // Convert to a self-contradictory rule (same trigger and target in exclusion) -> converts to 'rule', then approve fails with 422
+    const convertedConflict = await pm.convertProposalToRule(conflict.id, {
+      rule_type: 'exclusion',
+      trigger_attribute: 'role',
+      trigger_value: 'switch',
+      target_attribute: 'role',
+      target_value: 'switch',
+    });
+    expect(convertedConflict.proposal_type).toBe('rule');
+    await expect(pm.approveProposal(convertedConflict.id)).rejects.toMatchObject({ status: 422 });
+    const stillPending = await pm.getProposalById(convertedConflict.id);
+    expect(stillPending.status).toBe('pending');
+  });
 });
