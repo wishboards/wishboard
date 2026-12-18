@@ -61,6 +61,18 @@ await seedProposal({ key: 'd' }); // inline comment after real call
 `;
       expect(countSeedLines(source)).toBe(5);
     });
+
+    it('handles escaped quotes and multi-line template literals without breaking comment detection', () => {
+      const source = `
+const a = 'escaped \\' quote // not a comment';
+const b = "escaped \\" quote /* not a block comment */";
+const c = \`multi-line
+/* still inside template */
+\`;
+await seedProposal({ a, b, c });
+`;
+      expect(countSeedLines(source)).toBe(1);
+    });
   });
 
   describe('checkE2eSeedBudget', () => {
@@ -166,6 +178,39 @@ await seedProposal({ key: 'd' }); // inline comment after real call
       const stdout = execSync(`node "${scriptPath}"`, { stdio: 'pipe' }).toString();
       expect(stdout).toContain('E2E Test-Seed Budget Report');
       expect(stdout).toContain('tests/e2e/adr-0013-harvester-governance.spec.ts');
+    });
+
+    it('backfills missing baselined files as 0 and logs EXEMPT and FAIL details', () => {
+      const rootDir = createTempWorkspace({
+        'tests/e2e/exempt.spec.ts': 'await seedProposal({});\nawait seedProposal({});\n',
+        'tests/e2e/over.spec.ts': 'await seedProposal({});\nawait seedProposal({});\n',
+      });
+
+      const logs = [];
+      const result = checkE2eSeedBudget({
+        rootDir,
+        baselines: {
+          'tests/e2e/exempt.spec.ts': 1,
+          'tests/e2e/over.spec.ts': 1,
+          'tests/e2e/missing.spec.ts': 4,
+        },
+        exemptions: {
+          'tests/e2e/exempt.spec.ts': 'Tracked in #999',
+        },
+        logger: (msg) => logs.push(msg),
+      });
+
+      expect(result.ok).toBe(false);
+      expect(result.results.find((r) => r.file === 'tests/e2e/missing.spec.ts')).toMatchObject({
+        count: 0,
+        baseline: 4,
+        delta: -4,
+        status: 'OK',
+      });
+      const output = logs.join('\n');
+      expect(output).toContain('EXEMPT: tests/e2e/exempt.spec.ts (+1) — Tracked in #999');
+      expect(output).toContain('FAILED: 1 file(s) exceeded test-seed budget without an exemption:');
+      expect(output).toContain('tests/e2e/over.spec.ts: count 2 > baseline 1 (+1)');
     });
   });
 

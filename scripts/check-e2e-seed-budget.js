@@ -27,6 +27,74 @@ export const BASELINE_CEILINGS = {
  */
 export const EXEMPTIONS = {};
 
+const QUOTE_CHARS = new Set(["'", '"', '`']);
+
+function advanceBlockComment(ch, next, state) {
+  if (ch === '*' && next === '/') {
+    state.inBlockComment = false;
+    return 1;
+  }
+  return 0;
+}
+
+function advanceInQuote(line, index, state) {
+  const ch = line[index];
+  if (ch === '\\' && index + 1 < line.length) {
+    return { text: ch + line[index + 1], nextIndex: index + 1 };
+  }
+  if (ch === state.quote) {
+    state.quote = null;
+  }
+  return { text: ch, nextIndex: index };
+}
+
+function advanceCodeChar(ch, next, state) {
+  if (ch === '/' && next === '/') {
+    return { done: true, skip: 0, text: '' };
+  }
+  if (ch === '/' && next === '*') {
+    state.inBlockComment = true;
+    return { done: false, skip: 1, text: '' };
+  }
+  if (QUOTE_CHARS.has(ch)) {
+    state.quote = ch;
+  }
+  return { done: false, skip: 0, text: ch };
+}
+
+function stripCommentsFromLine(line, state) {
+  if (state.quote !== '`') {
+    state.quote = null;
+  }
+  let code = '';
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    const next = line[i + 1];
+
+    if (state.inBlockComment) {
+      i += advanceBlockComment(ch, next, state);
+      continue;
+    }
+
+    if (state.quote) {
+      const step = advanceInQuote(line, i, state);
+      code += step.text;
+      i = step.nextIndex;
+      continue;
+    }
+
+    const step = advanceCodeChar(ch, next, state);
+    if (step.done) {
+      break;
+    }
+    code += step.text;
+    i += step.skip;
+  }
+
+  return code;
+}
+
 /**
  * Counts non-comment lines in `source` that match `SEED_PATTERN`.
  * Header/provenance comments and inline `//` or `/* ... * /` comments are ignored.
@@ -36,79 +104,11 @@ export const EXEMPTIONS = {};
  */
 export function countSeedLines(source) {
   const lines = source.split(/\r?\n/);
+  const state = { inBlockComment: false, quote: null };
   let count = 0;
-  let inBlockComment = false;
-  let inTemplate = false;
 
   for (const line of lines) {
-    let code = '';
-    let inSingleQuote = false;
-    let inDoubleQuote = false;
-
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      const next = line[i + 1];
-
-      if (inBlockComment) {
-        if (ch === '*' && next === '/') {
-          inBlockComment = false;
-          i++;
-        }
-        continue;
-      }
-
-      if (inSingleQuote) {
-        code += ch;
-        if (ch === '\\' && i + 1 < line.length) {
-          code += next;
-          i++;
-        } else if (ch === "'") {
-          inSingleQuote = false;
-        }
-        continue;
-      }
-
-      if (inDoubleQuote) {
-        code += ch;
-        if (ch === '\\' && i + 1 < line.length) {
-          code += next;
-          i++;
-        } else if (ch === '"') {
-          inDoubleQuote = false;
-        }
-        continue;
-      }
-
-      if (inTemplate) {
-        code += ch;
-        if (ch === '\\' && i + 1 < line.length) {
-          code += next;
-          i++;
-        } else if (ch === '`') {
-          inTemplate = false;
-        }
-        continue;
-      }
-
-      if (ch === '/' && next === '/') {
-        break;
-      }
-      if (ch === '/' && next === '*') {
-        inBlockComment = true;
-        i++;
-        continue;
-      }
-
-      if (ch === "'") {
-        inSingleQuote = true;
-      } else if (ch === '"') {
-        inDoubleQuote = true;
-      } else if (ch === '`') {
-        inTemplate = true;
-      }
-      code += ch;
-    }
-
+    const code = stripCommentsFromLine(line, state);
     if (SEED_PATTERN.test(code)) {
       count++;
     }
@@ -153,7 +153,7 @@ export function collectTargetFiles(rootDir = DEFAULT_ROOT_DIR) {
   }
 
   walk(e2eDir);
-  results.sort();
+  results.sort((a, b) => a.localeCompare(b));
   return results;
 }
 
@@ -188,6 +188,61 @@ export function formatBudgetTable(rows) {
   return [formatRow(headers), separator, ...stringRows.map(formatRow)].join('\n');
 }
 
+function getExemptionReason(exemptions, relPath) {
+  if (!Object.hasOwn(exemptions, relPath)) {
+    return '';
+  }
+  const value = exemptions[relPath];
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function evaluateTargetFile(relPath, { rootDir, baselines, exemptions }) {
+  const fullPath = path.join(rootDir, ...relPath.split('/'));
+  const source = fs.readFileSync(fullPath, 'utf8');
+  const count = countSeedLines(source);
+  const hasBaseline = Object.hasOwn(baselines, relPath);
+  const baseline = hasBaseline ? baselines[relPath] : 0;
+
+  if (!hasBaseline && count === 0) {
+    return null;
+  }
+
+  const delta = count - baseline;
+  const exemptionReason = getExemptionReason(exemptions, relPath);
+  let status = 'OK';
+  if (delta > 0) {
+    status = exemptionReason ? 'EXEMPT' : 'FAIL';
+  }
+
+  return {
+    file: relPath,
+    count,
+    baseline,
+    delta,
+    status,
+    ...(exemptionReason ? { exemptionReason } : {}),
+  };
+}
+
+function logBudgetReport({ allRows, failures, totalCount, totalBaseline, ok }, logger) {
+  logger('E2E Test-Seed Budget Report');
+  logger(formatBudgetTable(allRows));
+  logger(`\nTotal: ${totalCount} / ${totalBaseline} baseline (${allRows.length} tracked files)`);
+
+  for (const row of allRows) {
+    if (row.status === 'EXEMPT' && row.exemptionReason) {
+      logger(`EXEMPT: ${row.file} (+${row.delta}) — ${row.exemptionReason}`);
+    }
+  }
+
+  if (!ok) {
+    logger(`\nFAILED: ${failures.length} file(s) exceeded test-seed budget without an exemption:`);
+    for (const f of failures) {
+      logger(`  - ${f.file}: count ${f.count} > baseline ${f.baseline} (+${f.delta})`);
+    }
+  }
+}
+
 /**
  * Checks E2E test-seed / harvester backdoor usage against per-file baseline ceilings.
  *
@@ -213,36 +268,13 @@ export function checkE2eSeedBudget(options = {}) {
   } = options;
 
   const targetFiles = collectTargetFiles(rootDir);
-  const seen = new Set();
+  const seen = new Set(targetFiles);
   const allRows = [];
 
   for (const relPath of targetFiles) {
-    seen.add(relPath);
-    const fullPath = path.join(rootDir, ...relPath.split('/'));
-    const source = fs.readFileSync(fullPath, 'utf8');
-    const count = countSeedLines(source);
-    const hasBaseline = Object.hasOwn(baselines, relPath);
-    const baseline = hasBaseline ? baselines[relPath] : 0;
-    const delta = count - baseline;
-    const exemptionReason =
-      Object.hasOwn(exemptions, relPath) && typeof exemptions[relPath] === 'string'
-        ? exemptions[relPath].trim()
-        : '';
-
-    let status = 'OK';
-    if (delta > 0) {
-      status = exemptionReason ? 'EXEMPT' : 'FAIL';
-    }
-
-    if (hasBaseline || count > 0) {
-      allRows.push({
-        file: relPath,
-        count,
-        baseline,
-        delta,
-        status,
-        ...(exemptionReason ? { exemptionReason } : {}),
-      });
+    const row = evaluateTargetFile(relPath, { rootDir, baselines, exemptions });
+    if (row) {
+      allRows.push(row);
     }
   }
 
@@ -266,22 +298,7 @@ export function checkE2eSeedBudget(options = {}) {
   const ok = failures.length === 0;
 
   if (logger) {
-    logger('E2E Test-Seed Budget Report');
-    logger(formatBudgetTable(allRows));
-    logger(`\nTotal: ${totalCount} / ${totalBaseline} baseline (${allRows.length} tracked files)`);
-    for (const row of allRows) {
-      if (row.status === 'EXEMPT' && row.exemptionReason) {
-        logger(`EXEMPT: ${row.file} (+${row.delta}) — ${row.exemptionReason}`);
-      }
-    }
-    if (!ok) {
-      logger(
-        `\nFAILED: ${failures.length} file(s) exceeded test-seed budget without an exemption:`
-      );
-      for (const f of failures) {
-        logger(`  - ${f.file}: count ${f.count} > baseline ${f.baseline} (+${f.delta})`);
-      }
-    }
+    logBudgetReport({ allRows, failures, totalCount, totalBaseline, ok }, logger);
   }
 
   return { ok, totalCount, totalBaseline, results: allRows, failures };
