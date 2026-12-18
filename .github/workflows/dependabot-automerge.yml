@@ -64,12 +64,19 @@ jobs:
               deps = []
 
           def dep_eligible(dep):
-              ut = dep.get("update-type", "")
-              dt = dep.get("dependency-type", "")
+              ut = dep.get("updateType") or dep.get("update-type", "")
+              dt = dep.get("dependencyType") or dep.get("dependency-type", "")
+              eco = (
+                  dep.get("packageEcosystem")
+                  or dep.get("package-ecosystem", "")
+                  or ecosystem
+              )
+              if eco in {"docker_compose", "docker-compose", "docker"}:
+                  return False
               if ut == "version-update:semver-patch":
                   return True
               if ut == "version-update:semver-minor" and (
-                  "development" in dt or ecosystem == "github-actions"
+                  "development" in dt or eco in {"github_actions", "github-actions"}
               ):
                   return True
               return False
@@ -77,21 +84,26 @@ jobs:
           if deps:
               eligible = all(dep_eligible(d) for d in deps)
               touches_production = any(
-                  "production" in d.get("dependency-type", "") for d in deps
+                  "production"
+                  in (d.get("dependencyType") or d.get("dependency-type", ""))
+                  for d in deps
               )
           else:
               eligible = update_type == "version-update:semver-patch" or (
                   update_type == "version-update:semver-minor"
-                  and ("development" in dependency_type or ecosystem == "github-actions")
+                  and (
+                      "development" in dependency_type
+                      or ecosystem in {"github_actions", "github-actions"}
+                  )
               )
               touches_production = "production" in dependency_type
 
           # Docker image tag bumps change the runtime; always human-reviewed.
-          if ecosystem == "docker-compose":
+          if ecosystem in {"docker_compose", "docker-compose", "docker"}:
               eligible = False
 
           subject = ""
-          if eligible and touches_production and ecosystem == "npm":
+          if eligible and touches_production and ecosystem in {"npm_and_yarn", "npm"}:
               # Seed a patch release via release-please.
               subject = re.sub(r"^(chore|build)\(deps[^)]*\):", "fix(deps):", title)
               if subject == title:
@@ -113,6 +125,7 @@ jobs:
         if: steps.policy.outputs.eligible == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           SUBJECT: ${{ steps.policy.outputs.subject }}
         run: |
@@ -126,18 +139,20 @@ jobs:
         if: steps.policy.outputs.eligible != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REASON: ${{ steps.policy.outputs.reason }}
         run: |
           gh label create needs-human-review \
+            -R "$GH_REPO" \
             --description "Excluded from Dependabot auto-merge policy; needs human review" \
             --color D93F0B --force
-          gh pr edit "$PR_NUMBER" --add-label needs-human-review
+          gh pr edit "$PR_NUMBER" -R "$GH_REPO" --add-label needs-human-review
           marker="<!-- dependabot-policy-exclusion -->"
-          existing=$(gh api "repos/${{ github.repository }}/issues/$PR_NUMBER/comments" \
+          existing=$(gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
             --jq "[.[] | select(.body | contains(\"$marker\"))] | length")
           if [ "$existing" = "0" ]; then
-            gh pr comment "$PR_NUMBER" --body "$marker
+            gh pr comment "$PR_NUMBER" -R "$GH_REPO" --body "$marker
           **Excluded from auto-merge by policy** ($REASON).
 
           Auto-merge covers patch updates, development-dependency minors, and GitHub Actions minors once required checks pass. Production minors, all majors, and Docker image bumps wait for human review. The daily Dependabot watchdog tracks this PR in its tracking issue until it is merged or closed."
