@@ -139,7 +139,7 @@ test.describe('ADR 0013 Tier 4: Real-World Application Scenarios & Live Checkpoi
     expect(externalRequests).toHaveLength(0);
   });
 
-  test('Live Checkpoint #2 (Phase 3): CloudProvider harvests unmappedSignals into taxonomy_proposals while preserving wish:suggestions:<wishId> and offline Pi safety', async ({
+  test('[consumer-only] Live Checkpoint #2 (Phase 3): CloudProvider harvests unmappedSignals into taxonomy_proposals while preserving wish:suggestions:<wishId> and offline Pi safety', async ({
     page,
     request,
   }) => {
@@ -334,7 +334,7 @@ test.describe('ADR 0013 Tier 4: Real-World Application Scenarios & Live Checkpoi
     await expect(card.locator('.identity-stickers svg')).toBeVisible();
   });
 
-  test('Scenario 4: Full Loop B lifecycle from 3 user wishes -> quorum -> admin approval with CC0/MIT sticker -> new wish matches', async ({
+  test('[consumer-only] Scenario 4: Full Loop B lifecycle from 3 user wishes -> quorum -> admin approval with CC0/MIT sticker -> new wish matches', async ({
     page,
     request,
   }) => {
@@ -455,7 +455,7 @@ test.describe('ADR 0013 Tier 4: Real-World Application Scenarios & Live Checkpoi
     expect(pwned).toBeUndefined();
   });
 
-  test('Scenario 6: Conflicting rule proposal blocked in Admin Governance Queue UI by validateRuleset until fixed', async ({
+  test('[consumer-only] Scenario 6: Conflicting rule proposal blocked in Admin Governance Queue UI by validateRuleset until fixed', async ({
     page,
     request,
   }) => {
@@ -518,7 +518,7 @@ test.describe('ADR 0013 Tier 4: Real-World Application Scenarios & Live Checkpoi
     await expect(page.locator('.message.success')).toBeVisible();
   });
 
-  test('Scenario 7: Privacy audit ensures PII in wish prose is never persisted in taxonomy_proposals', async ({
+  test('[consumer-only] Scenario 7: Privacy audit ensures PII in wish prose is never persisted in taxonomy_proposals', async ({
     request,
   }) => {
     const token = await loginAdminApi(request);
