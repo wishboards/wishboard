@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.50.0](https://github.com/wishboards/wishboard/compare/wishboard-v1.49.0...wishboard-v1.50.0) (2026-12-18)
+
+
+### Features
+
+* **client:** add CI payload budget and migrate UI chrome to --wb-* tokens ([#770](https://github.com/wishboards/wishboard/issues/770)) ([4e0e55f](https://github.com/wishboards/wishboard/commit/4e0e55fe45e6de4910035e7d490b551ac7017bda))
+* **governance:** add organic rule proposals and Convert to Rule action ([#766](https://github.com/wishboards/wishboard/issues/766)) ([b71b378](https://github.com/wishboards/wishboard/commit/b71b378d99412656fe1da1122130358bd807ca41))
+
+
+### Bug Fixes
+
+* **admin:** migrate remaining confirm() calls to ConfirmDialog ([#764](https://github.com/wishboards/wishboard/issues/764)) ([768122f](https://github.com/wishboards/wishboard/commit/768122ffce0f52366543805566ab9680b13082c7))
+* **ci:** allow indirect dev-only semver-minor updates to auto-merge ([#768](https://github.com/wishboards/wishboard/issues/768)) ([665f5ae](https://github.com/wishboards/wishboard/commit/665f5ae651f900946a6dc9dbdfe72f049d9738fb))
+* **ci:** fix dependabot-automerge metadata keys, ecosystems, and gh repo flag ([#767](https://github.com/wishboards/wishboard/issues/767)) ([105a176](https://github.com/wishboards/wishboard/commit/105a176eef03b97af60148e6f4fd451274eaa38a))
+* **deps:** bump @astrojs/starlight from 0.43.2 to 0.43.3 in /docs in the production-patches group across 1 directory ([e11a6b5](https://github.com/wishboards/wishboard/commit/e11a6b569dfaf51bbbf973e349446e4186e31ed7))
+* **deps:** bump the production-patches group across 1 directory with 2 updates ([e44a91f](https://github.com/wishboards/wishboard/commit/e44a91f2221a7876029f6002680cc737fd9fbfc8))
+
 ## [1.49.0](https://github.com/wishboards/wishboard/compare/wishboard-v1.48.2...wishboard-v1.49.0) (2026-12-15)
 
 
