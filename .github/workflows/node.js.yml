@@ -38,6 +38,8 @@ jobs:
         run: npm run format:check
       - name: Check for OpenAPI spec drift
         run: npm run api:spec:check
+      - name: Check E2E test-seed budget
+        run: npm run test:e2e:budget
       - name: Fetch base branch for OpenAPI diff
         if: github.event_name == 'pull_request'
         id: check-base

@@ -78,7 +78,7 @@ test.describe('ADR 0013 Feature 11: Assisted CC0/MIT Sticker Matching & SVG Synt
       expect(['CC0-1.0', 'MIT', 'Apache-2.0']).toContain(body?.license);
     });
 
-    test('surfaces candidate sticker preview in Admin Governance Queue UI', async ({
+    test('[consumer-only] surfaces candidate sticker preview in Admin Governance Queue UI', async ({
       page,
       request,
     }) => {
@@ -129,7 +129,7 @@ test.describe('ADR 0013 Feature 11: Assisted CC0/MIT Sticker Matching & SVG Synt
       }
     });
 
-    test('promoted sticker renders on wish card after proposal approval', async ({
+    test('[consumer-only] promoted sticker renders on wish card after proposal approval', async ({
       page,
       request,
     }) => {
@@ -276,7 +276,9 @@ test.describe('ADR 0013 Feature 12: Admin YAML/SVG Patch Export', () => {
       await expect(page.getByRole('button', { name: /Export YAML/i })).toBeVisible();
     });
 
-    test('export includes approved rules, categories, and stickers', async ({ request }) => {
+    test('[consumer-only] export includes approved rules, categories, and stickers', async ({
+      request,
+    }) => {
       const token = await getAdminToken(request);
       const label = `ExportableTag${Date.now()}`;
       const key = `exportable_${Date.now()}`;
@@ -348,7 +350,7 @@ test.describe('ADR 0013 Feature 12: Admin YAML/SVG Patch Export', () => {
   });
 
   test.describe('Tier 2 — Boundary & Corner Cases', () => {
-    test('export never leaks pending taxonomy_proposals or user PII/wish prose', async ({
+    test('[consumer-only] export never leaks pending taxonomy_proposals or user PII/wish prose', async ({
       request,
     }) => {
       const token = await getAdminToken(request);

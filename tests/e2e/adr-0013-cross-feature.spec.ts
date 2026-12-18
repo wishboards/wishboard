@@ -179,7 +179,7 @@ test.describe('ADR 0013 Tier 3: Cross-Feature Pairwise Combinations', () => {
     expect(xssFlag).toBeUndefined();
   });
 
-  test('F8 + F9 + F10: Runtime Gap Harvester aggregates quorum >= 3 without PII into Admin Governance Queue', async ({
+  test('[consumer-only] F8 + F9 + F10: Runtime Gap Harvester aggregates quorum >= 3 without PII into Admin Governance Queue', async ({
     page,
     request,
   }) => {
@@ -216,7 +216,7 @@ test.describe('ADR 0013 Tier 3: Cross-Feature Pairwise Combinations', () => {
     ).toContainText(slangTerm);
   });
 
-  test('F1 + F10: Admin Governance Queue validateRuleset gate blocks conflicts and expansion cycles and promotes valid rules within TTL', async ({
+  test('[consumer-only] F1 + F10: Admin Governance Queue validateRuleset gate blocks conflicts and expansion cycles and promotes valid rules within TTL', async ({
     page,
     request,
   }) => {
@@ -338,7 +338,7 @@ test.describe('ADR 0013 Tier 3: Cross-Feature Pairwise Combinations', () => {
     expect(rules.some((r: { trigger_value?: string }) => r.trigger_value === validKey)).toBe(true);
   });
 
-  test('F7 + F10 + F14: Governance approval writes DB-over-YAML override surfaced in AiSuggestionModal', async ({
+  test('[consumer-only] F7 + F10 + F14: Governance approval writes DB-over-YAML override surfaced in AiSuggestionModal', async ({
     page,
     request,
   }) => {
@@ -615,7 +615,7 @@ test.describe('ADR 0013 Tier 3: Cross-Feature Pairwise Combinations', () => {
     await expect(page.locator('[role="alert"], .ai-conflict-callout').first()).toBeVisible();
   });
 
-  test('F8 + F9 + F10: Proposals with occurrence_count < 3 stay hidden from default quorum triage until 3rd signal', async ({
+  test('[consumer-only] F8 + F9 + F10: Proposals with occurrence_count < 3 stay hidden from default quorum triage until 3rd signal', async ({
     request,
   }) => {
     const token = await loginAdminApi(request);

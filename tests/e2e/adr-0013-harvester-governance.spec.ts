@@ -1,8 +1,7 @@
 /**
  * Provenance (#727):
- * - Organic producer coverage: multi-signal harvest tests drive POST /api/wishes -> CloudProvider unmappedSignals -> harvestSignals -> quorum.
- * - Consumer-only (test-seed): tests using `seedProposal` / `harvestTestSignals` validate Admin Governance Queue rendering, edit, approve/dismiss, and validateRuleset gating.
- * - Note: `rule` proposal_type currently has no automated production harvester producer (seeded via test-seed).
+ * - Organic producer coverage: multi-signal harvest tests drive POST /api/wishes -> LocalProvider/CloudProvider unmappedSignals -> harvestSignals -> quorum -> Convert to Rule -> validateRuleset -> Approve Rule.
+ * - Consumer-only (test-seed): tests using `seedProposal` / `harvestTestSignals` are tagged `[consumer-only]` and validate Admin Governance Queue rendering, edit, approve/dismiss, and validateRuleset gating.
  */
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { seedProposal, harvestTestSignals, getProposalById } from './fixtures/taxonomyDb';
@@ -52,7 +51,7 @@ async function createWishViaApi(
 
 test.describe('ADR 0013 Feature 8: taxonomy_proposals SQLite Table', () => {
   test.describe('Tier 1 — Feature Coverage', () => {
-    test('stores normalized_key, proposal_type, proposed_payload, occurrence_count, and status', async ({
+    test('[consumer-only] stores normalized_key, proposal_type, proposed_payload, occurrence_count, and status', async ({
       request,
     }) => {
       const token = await getAdminToken(request);
@@ -86,7 +85,7 @@ test.describe('ADR 0013 Feature 8: taxonomy_proposals SQLite Table', () => {
       ).toBe(true);
     });
 
-    test('increments occurrence_count on repeat signal for the same normalized_key', async () => {
+    test('[consumer-only] increments occurrence_count on repeat signal for the same normalized_key', async () => {
       const key = `kitchen-table-poly-${Date.now()}`;
 
       const first = await seedProposal({
@@ -105,7 +104,9 @@ test.describe('ADR 0013 Feature 8: taxonomy_proposals SQLite Table', () => {
       expect(second.occurrence_count).toBe(first.occurrence_count + 1);
     });
 
-    test('deduplicates normalized keys in the proposals listing', async ({ request }) => {
+    test('[consumer-only] deduplicates normalized keys in the proposals listing', async ({
+      request,
+    }) => {
       const token = await getAdminToken(request);
       const key = `demiromantic-${Date.now()}`;
 
@@ -131,7 +132,7 @@ test.describe('ADR 0013 Feature 8: taxonomy_proposals SQLite Table', () => {
       expect(matches[0]?.occurrence_count).toBe(3);
     });
 
-    test('supports suggestion, category, and rule proposal types', async () => {
+    test('[consumer-only] supports suggestion, category, and rule proposal types', async () => {
       const suffix = Date.now();
 
       const payloads = [
@@ -164,7 +165,9 @@ test.describe('ADR 0013 Feature 8: taxonomy_proposals SQLite Table', () => {
       }
     });
 
-    test('persists proposals across independent HTTP request roundtrips', async ({ request }) => {
+    test('[consumer-only] persists proposals across independent HTTP request roundtrips', async ({
+      request,
+    }) => {
       const token = await getAdminToken(request);
       const key = `roundtrip-tag-${Date.now()}`;
 
@@ -190,7 +193,7 @@ test.describe('ADR 0013 Feature 8: taxonomy_proposals SQLite Table', () => {
   });
 
   test.describe('Tier 2 — Boundary & Corner Cases', () => {
-    test('never stores wishId or linking wish references in taxonomy_proposals', async ({
+    test('[consumer-only] never stores wishId or linking wish references in taxonomy_proposals', async ({
       request,
     }) => {
       const token = await getAdminToken(request);
@@ -215,7 +218,9 @@ test.describe('ADR 0013 Feature 8: taxonomy_proposals SQLite Table', () => {
       expect(row?.wishId).toBeUndefined();
     });
 
-    test('never stores raw user prose or PII in taxonomy_proposals', async ({ request }) => {
+    test('[consumer-only] never stores raw user prose or PII in taxonomy_proposals', async ({
+      request,
+    }) => {
       const token = await getAdminToken(request);
       const key = `no-pii-${Date.now()}`;
 
@@ -235,7 +240,7 @@ test.describe('ADR 0013 Feature 8: taxonomy_proposals SQLite Table', () => {
       expect(serialized).not.toContain('raw_text');
     });
 
-    test('enforces bounded normalized_key length', async () => {
+    test('[consumer-only] enforces bounded normalized_key length', async () => {
       const oversizedKey = 'x'.repeat(120);
       const created = await seedProposal({
         normalized_key: oversizedKey,
@@ -245,7 +250,7 @@ test.describe('ADR 0013 Feature 8: taxonomy_proposals SQLite Table', () => {
       expect(created.normalized_key.length).toBeLessThanOrEqual(128);
     });
 
-    test('rejects invalid proposal_type or status values', async () => {
+    test('[consumer-only] rejects invalid proposal_type or status values', async () => {
       await expect(
         seedProposal({
           normalized_key: `bad-type-${Date.now()}`,
@@ -264,7 +269,7 @@ test.describe('ADR 0013 Feature 8: taxonomy_proposals SQLite Table', () => {
       ).rejects.toThrow();
     });
 
-    test('case and whitespace normalization deduplicates "Rope Bunny" and "  rope   bunny  "', async () => {
+    test('[consumer-only] case and whitespace normalization deduplicates "Rope Bunny" and "  rope   bunny  "', async () => {
       const suffix = Date.now();
 
       const first = await seedProposal({
@@ -313,7 +318,7 @@ test.describe('ADR 0013 Feature 9: Runtime Gap Harvester (unmappedSignals)', () 
         .toBe(true);
     });
 
-    test('supports harvesting structured unmappedSignals from CloudProvider responses', async ({
+    test('[consumer-only] supports harvesting structured unmappedSignals from CloudProvider responses', async ({
       request,
     }) => {
       const token = await getAdminToken(request);
@@ -337,7 +342,9 @@ test.describe('ADR 0013 Feature 9: Runtime Gap Harvester (unmappedSignals)', () 
       ).toBe(true);
     });
 
-    test('supports LocalProvider deterministic unmatched-phrase collector', async ({ request }) => {
+    test('[consumer-only] supports LocalProvider deterministic unmatched-phrase collector', async ({
+      request,
+    }) => {
       const token = await getAdminToken(request);
       const phrase = `solo-poly-${Date.now()}`;
 
@@ -374,7 +381,9 @@ test.describe('ADR 0013 Feature 9: Runtime Gap Harvester (unmappedSignals)', () 
       expect(fetchRes.ok()).toBe(true);
     });
 
-    test('handles multiple unmapped signals harvested from a single wish', async ({ request }) => {
+    test('[consumer-only] handles multiple unmapped signals harvested from a single wish', async ({
+      request,
+    }) => {
       const token = await getAdminToken(request);
       const suffix = Date.now();
       const sigA = `multi-a-${suffix}`;
@@ -412,7 +421,7 @@ test.describe('ADR 0013 Feature 9: Runtime Gap Harvester (unmappedSignals)', () 
   });
 
   test.describe('Tier 2 — Boundary & Corner Cases', () => {
-    test('harvester error is non-fatal to wish creation and suggestion flow', async ({
+    test('[consumer-only] harvester error is non-fatal to wish creation and suggestion flow', async ({
       request,
     }) => {
       await expect(
@@ -538,7 +547,7 @@ test.describe('ADR 0013 Feature 9: Runtime Gap Harvester (unmappedSignals)', () 
       expect(afterCount).toBe(beforeCount);
     });
 
-    test('strips PII, age, and location prose before storing harvested proposals', async ({
+    test('[consumer-only] strips PII, age, and location prose before storing harvested proposals', async ({
       request,
     }) => {
       const token = await getAdminToken(request);
@@ -562,7 +571,7 @@ test.describe('ADR 0013 Feature 9: Runtime Gap Harvester (unmappedSignals)', () 
       expect(serialized).not.toContain('555-1234');
     });
 
-    test('offline LocalProvider makes zero outbound network calls while harvesting', async ({
+    test('[consumer-only] offline LocalProvider makes zero outbound network calls while harvesting', async ({
       page,
       request,
     }) => {
@@ -595,7 +604,7 @@ test.describe('ADR 0013 Feature 9: Runtime Gap Harvester (unmappedSignals)', () 
 
 test.describe('ADR 0013 Feature 10: Admin Governance Queue UI & API', () => {
   test.describe('Tier 1 — Feature Coverage', () => {
-    test('/#admin Governance Queue renders proposals ranked by occurrence_count descending', async ({
+    test('[consumer-only] /#admin Governance Queue renders proposals ranked by occurrence_count descending', async ({
       page,
     }) => {
       const suffix = Date.now();
@@ -627,7 +636,7 @@ test.describe('ADR 0013 Feature 10: Admin Governance Queue UI & API', () => {
       expect(lowIdx).toBeGreaterThan(highIdx);
     });
 
-    test('Approve promotes proposed tag/category/rule to live runtime config and rules', async ({
+    test('[consumer-only] Approve promotes proposed tag/category/rule to live runtime config and rules', async ({
       page,
       request,
     }) => {
@@ -655,7 +664,10 @@ test.describe('ADR 0013 Feature 10: Admin Governance Queue UI & API', () => {
       expect(created.id).toBeTruthy();
     });
 
-    test('Map-as-Alias creates an expansion rule in live ruleset', async ({ page, request }) => {
+    test('[consumer-only] Map-as-Alias creates an expansion rule in live ruleset', async ({
+      page,
+      request,
+    }) => {
       const key = `alias-src-${Date.now()}`;
 
       await seedProposal({
@@ -687,7 +699,10 @@ test.describe('ADR 0013 Feature 10: Admin Governance Queue UI & API', () => {
       expect(createdRule).toBeTruthy();
     });
 
-    test('Edit modifies proposal payload before approval', async ({ page, request }) => {
+    test('[consumer-only] Edit modifies proposal payload before approval', async ({
+      page,
+      request,
+    }) => {
       const key = `edit-before-approve-${Date.now()}`;
       const editedLabel = `Edited Label ${Date.now()}`;
 
@@ -715,7 +730,9 @@ test.describe('ADR 0013 Feature 10: Admin Governance Queue UI & API', () => {
       expect(configText).toContain(editedLabel);
     });
 
-    test('Dismiss removes proposal from active Governance Queue', async ({ page }) => {
+    test('[consumer-only] Dismiss removes proposal from active Governance Queue', async ({
+      page,
+    }) => {
       const key = `dismiss-me-${Date.now()}`;
 
       await seedProposal({
@@ -735,7 +752,7 @@ test.describe('ADR 0013 Feature 10: Admin Governance Queue UI & API', () => {
   });
 
   test.describe('Tier 2 — Boundary & Corner Cases', () => {
-    test('hides items with occurrence_count < 3 (both 1 and 2) from primary triage by default', async ({
+    test('[consumer-only] hides items with occurrence_count < 3 (both 1 and 2) from primary triage by default', async ({
       page,
     }) => {
       const quorumOneKey = `below-quorum-1-${Date.now()}`;
@@ -765,7 +782,9 @@ test.describe('ADR 0013 Feature 10: Admin Governance Queue UI & API', () => {
       ).toHaveCount(0);
     });
 
-    test('respects configurable quorum threshold via query or settings', async ({ request }) => {
+    test('[consumer-only] respects configurable quorum threshold via query or settings', async ({
+      request,
+    }) => {
       const token = await getAdminToken(request);
       const key = `quorum-one-${Date.now()}`;
 
@@ -795,7 +814,7 @@ test.describe('ADR 0013 Feature 10: Admin Governance Queue UI & API', () => {
       );
     });
 
-    test('validateRuleset blocks approval of cyclic or contradictory rule with 400/422 and inline UI error', async ({
+    test('[consumer-only] validateRuleset blocks approval of cyclic or contradictory rule with 400/422 and inline UI error', async ({
       page,
       request,
     }) => {
@@ -845,7 +864,7 @@ test.describe('ADR 0013 Feature 10: Admin Governance Queue UI & API', () => {
       expect([401, 403]).toContain(nonAdminRes.status());
     });
 
-    test('double-approve or approving an already-dismissed proposal is rejected or idempotent', async ({
+    test('[consumer-only] double-approve or approving an already-dismissed proposal is rejected or idempotent', async ({
       request,
     }) => {
       const token = await getAdminToken(request);
@@ -867,6 +886,115 @@ test.describe('ADR 0013 Feature 10: Admin Governance Queue UI & API', () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       expect([400, 409]).toContain(approveAfterDismiss.status());
+    });
+
+    test('organic wish harvest -> Convert to Rule -> validateRuleset 422 gate -> Approve Rule promotes to /api/rules', async ({
+      page,
+      request,
+    }) => {
+      const token = await getAdminToken(request);
+      const uniqueTerm = `organicrule${Date.now()}`;
+
+      for (let i = 0; i < 3; i++) {
+        await createWishViaApi(
+          request,
+          `Looking for ${uniqueTerm} partner for weekend rope workshop #${i + 1}.`
+        );
+      }
+
+      let harvestedKey = '';
+      await expect
+        .poll(
+          async () => {
+            const res = await request.get('/api/admin/proposals', {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!res.ok()) return false;
+            const body = await res.json();
+            const list = Array.isArray(body) ? body : (body?.proposals ?? []);
+            const match = list.find(
+              (p: { normalized_key?: string; occurrence_count?: number }) =>
+                (p.normalized_key ?? '').includes(uniqueTerm) && (p.occurrence_count ?? 0) >= 3
+            );
+            if (match?.normalized_key) {
+              harvestedKey = match.normalized_key;
+              return true;
+            }
+            return false;
+          },
+          { timeout: 15000 }
+        )
+        .toBe(true);
+
+      await loginAdminUi(page);
+      await page.click('button[title="Taxonomy Governance Queue"]');
+
+      const row = page.locator(
+        `[data-testid="governance-proposal-row"][data-key="${harvestedKey}"]`
+      );
+      await expect(row).toBeVisible({ timeout: 10000 });
+
+      await row.getByRole('button', { name: 'Convert to Rule' }).click();
+      await row.getByLabel('Convert rule type').selectOption('expansion');
+      await row.getByLabel('Convert trigger attribute').fill('interests');
+      await row.getByLabel('Convert trigger value').fill(harvestedKey);
+      await row.getByLabel('Convert target attribute').fill('interests');
+      // Intentionally create a self-referential cycle to verify validateRuleset 422 gating
+      await row.getByLabel('Convert target value').fill(harvestedKey);
+      await row.getByRole('button', { name: 'Save Rule Proposal' }).click();
+
+      await expect(row.getByRole('button', { name: 'Approve Rule' })).toBeVisible();
+
+      const conflictResponsePromise = page.waitForResponse(
+        (resp) =>
+          resp.url().includes('/api/admin/proposals/') &&
+          resp.url().includes('/approve') &&
+          resp.request().method() === 'POST'
+      );
+      await row.getByRole('button', { name: 'Approve Rule' }).click();
+      const conflictResponse = await conflictResponsePromise;
+      expect(conflictResponse.status()).toBe(422);
+      await expect(page.locator('[role="alert"]').first()).toBeVisible();
+
+      // Fix the rule payload to a valid non-cyclic expansion target and approve
+      await row.getByRole('button', { name: 'Edit Payload' }).click();
+      await row.getByLabel('Edit proposal payload JSON').fill(
+        JSON.stringify(
+          {
+            rule_type: 'expansion',
+            trigger_attribute: 'interests',
+            trigger_value: harvestedKey,
+            target_attribute: 'interests',
+            target_value: 'bondage',
+          },
+          null,
+          2
+        )
+      );
+      await row.getByRole('button', { name: 'Save Payload' }).click();
+
+      const approveResponsePromise = page.waitForResponse(
+        (resp) =>
+          resp.url().includes('/api/admin/proposals/') &&
+          resp.url().includes('/approve') &&
+          resp.request().method() === 'POST'
+      );
+      await row.getByRole('button', { name: 'Approve Rule' }).click();
+      const approveResponse = await approveResponsePromise;
+      expect(approveResponse.ok()).toBe(true);
+
+      const rulesRes = await request.get('/api/rules', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(rulesRes.ok()).toBe(true);
+      const rules = await rulesRes.json();
+      expect(
+        Array.isArray(rules) &&
+          rules.some(
+            (r: { trigger_value?: string; target_value?: string }) =>
+              r.trigger_value === harvestedKey && r.target_value === 'bondage'
+          )
+      ).toBe(true);
     });
   });
 });
@@ -988,7 +1116,7 @@ test.describe('ADR 0013 Feature 14: ADR 0012 Compatibility (wish:suggestions & A
       await expect(page.locator('[role="alert"], .ai-conflict-callout').first()).toBeVisible();
     });
 
-    test('newly promoted DB-overlaid categories and stickers appear in AiSuggestionModal', async ({
+    test('[consumer-only] newly promoted DB-overlaid categories and stickers appear in AiSuggestionModal', async ({
       page,
       request,
     }) => {
