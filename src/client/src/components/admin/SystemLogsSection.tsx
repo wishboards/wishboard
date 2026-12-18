@@ -252,8 +252,8 @@ export default function SystemLogsSection({
       <div
         ref={logsEndRef}
         style={{
-          background: '#121214',
-          border: '1px solid #2a2a2e',
+          background: 'var(--wb-bg-canvas, #121214)',
+          border: '1px solid var(--wb-border-subtle, #2a2a2e)',
           borderRadius: '6px',
           padding: '12px',
           overflowY: 'auto',
@@ -261,24 +261,24 @@ export default function SystemLogsSection({
           fontFamily: 'JetBrains Mono, Fira Code, Monaco, Consolas, monospace',
           fontSize: '12px',
           lineHeight: '1.5',
-          color: '#e4e4e7',
+          color: 'var(--wb-text-primary, #e4e4e7)',
         }}
       >
         {parsedLogs.some((line) => line.raw) ? (
           parsedLogs.map((line) => {
             if (!line.raw) return null;
 
-            let levelColor = '#a1a1aa';
+            let levelColor = 'var(--wb-text-secondary, #a1a1aa)';
             let levelBg = 'transparent';
             if (line.level === 'info') {
-              levelColor = '#4ade80';
+              levelColor = 'var(--wb-success, #4ade80)';
             } else if (line.level === 'warn') {
               levelColor = '#fbbf24';
             } else if (line.level === 'error') {
-              levelColor = '#f87171';
-              levelBg = 'rgba(248, 113, 113, 0.1)';
+              levelColor = 'var(--wb-danger, #f87171)';
+              levelBg = 'var(--wb-danger-bg, rgba(248, 113, 113, 0.1))';
             } else if (line.level === 'debug') {
-              levelColor = '#60a5fa';
+              levelColor = 'var(--wb-accent-primary, #60a5fa)';
             }
 
             return (
@@ -295,11 +295,17 @@ export default function SystemLogsSection({
                   wordBreak: 'break-all',
                   alignItems: 'flex-start',
                   gap: '8px',
-                  borderBottom: '1px solid #1a1a1c',
+                  borderBottom: '1px solid var(--wb-border-subtle, #1a1a1c)',
                 }}
               >
                 {line.timestamp && (
-                  <span style={{ color: '#71717a', flexShrink: 0, userSelect: 'none' }}>
+                  <span
+                    style={{
+                      color: 'var(--wb-text-muted, #71717a)',
+                      flexShrink: 0,
+                      userSelect: 'none',
+                    }}
+                  >
                     [{line.timestamp}]
                   </span>
                 )}
@@ -325,7 +331,13 @@ export default function SystemLogsSection({
                 )}
 
                 <span
-                  style={{ color: line.level === 'other' ? '#a1a1aa' : '#e4e4e7', flexGrow: 1 }}
+                  style={{
+                    color:
+                      line.level === 'other'
+                        ? 'var(--wb-text-secondary, #a1a1aa)'
+                        : 'var(--wb-text-primary, #e4e4e7)',
+                    flexGrow: 1,
+                  }}
                 >
                   {line.message}
                 </span>
@@ -333,7 +345,13 @@ export default function SystemLogsSection({
             );
           })
         ) : (
-          <div style={{ color: '#71717a', textAlign: 'center', paddingTop: '180px' }}>
+          <div
+            style={{
+              color: 'var(--wb-text-muted, #71717a)',
+              textAlign: 'center',
+              paddingTop: '180px',
+            }}
+          >
             No logs available.
           </div>
         )}

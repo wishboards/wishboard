@@ -68,9 +68,9 @@ export default function ConfirmDialog({
             style={
               danger
                 ? {
-                    background: '#dc2626',
-                    color: '#ffffff',
-                    borderColor: '#dc2626',
+                    background: 'var(--wb-danger, #dc2626)',
+                    color: 'var(--wb-accent-contrast, #ffffff)',
+                    borderColor: 'var(--wb-danger, #dc2626)',
                   }
                 : undefined
             }

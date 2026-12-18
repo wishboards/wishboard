@@ -742,7 +742,7 @@ export default function GovernanceQueueSection({
                     display: 'grid',
                     gap: '8px',
                     padding: '10px',
-                    border: '1px solid #444',
+                    border: '1px solid var(--wb-border-subtle, #444)',
                     borderRadius: '4px',
                   }}
                 >

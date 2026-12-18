@@ -103,7 +103,11 @@ const SparklineCard: React.FC<SparklineCardProps> = ({ metric }) => {
         <ResponsiveContainer width="100%" height={70}>
           <AreaChart data={dataPoints} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
             <GradDef id={`grad-${id}`} color={color} />
-            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--wb-border-subtle, #1f2937)"
+              vertical={false}
+            />
             <XAxis
               dataKey="t"
               tickFormatter={formatTime}
@@ -160,7 +164,7 @@ export default function AwsMetricsDashboard({ authHeader }: Readonly<AwsMetricsD
     useMetricsFetcher<AwsMetricsResponse>('/api/admin/aws-metrics', authHeader, AUTO_REFRESH_MS);
 
   return (
-    <div style={{ color: '#e5e7eb' }}>
+    <div style={{ color: 'var(--wb-text-primary, #e5e7eb)' }}>
       <MetricsToolbar
         loading={loading}
         autoRefresh={autoRefresh}
@@ -176,7 +180,13 @@ export default function AwsMetricsDashboard({ authHeader }: Readonly<AwsMetricsD
           {error.toLowerCase().includes('iam') ||
           error.toLowerCase().includes('access denied') ||
           error.toLowerCase().includes('not authorized') ? (
-            <p style={{ margin: '8px 0 0', color: '#9ca3af', fontSize: '12px' }}>
+            <p
+              style={{
+                margin: '8px 0 0',
+                color: 'var(--wb-text-secondary, #9ca3af)',
+                fontSize: '12px',
+              }}
+            >
               The Lambda execution role needs <code>cloudwatch:GetMetricData</code> permission. See{' '}
               <code>aws-serverless/template.yaml</code> → <code>ApiFunction.Policies</code>.
             </p>
@@ -186,7 +196,13 @@ export default function AwsMetricsDashboard({ authHeader }: Readonly<AwsMetricsD
 
       {/* Skeleton / loading on first load */}
       {loading && !data && (
-        <div style={{ color: '#6b7280', fontSize: '13px', padding: '24px 0' }}>
+        <div
+          style={{
+            color: 'var(--wb-text-muted, #6b7280)',
+            fontSize: '13px',
+            padding: '24px 0',
+          }}
+        >
           Loading CloudWatch metrics…
         </div>
       )}
@@ -198,13 +214,19 @@ export default function AwsMetricsDashboard({ authHeader }: Readonly<AwsMetricsD
 
       {/* Empty state after successful fetch */}
       {!loading && !error && data?.groups?.length === 0 && (
-        <p style={{ color: '#6b7280', fontSize: '13px' }}>
+        <p style={{ color: 'var(--wb-text-muted, #6b7280)', fontSize: '13px' }}>
           No metrics returned. The Lambda may not have received traffic yet, or CloudWatch metrics
           may still be propagating (can take 1–3 minutes after first invocation).
         </p>
       )}
 
-      <p style={{ fontSize: '11px', color: '#374151', marginTop: '12px' }}>
+      <p
+        style={{
+          fontSize: '11px',
+          color: 'var(--wb-text-muted, #374151)',
+          marginTop: '12px',
+        }}
+      >
         Showing 1-minute resolution over the last 60 minutes. CloudFront metrics require additional
         configuration in the SAM template (<code>CLOUDFRONT_DISTRIBUTION_ID</code> env var).
       </p>

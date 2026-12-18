@@ -34,15 +34,15 @@ export const CustomTooltip = ({
   return (
     <div
       style={{
-        background: '#1e1e2e',
-        border: '1px solid #374151',
+        background: 'var(--wb-bg-surface-elevated, #1e1e2e)',
+        border: '1px solid var(--wb-border-subtle, #374151)',
         borderRadius: '6px',
         padding: '8px 12px',
         fontSize: '12px',
-        color: '#e5e7eb',
+        color: 'var(--wb-text-primary, #e5e7eb)',
       }}
     >
-      <div style={{ color: '#9ca3af', marginBottom: '4px' }}>
+      <div style={{ color: 'var(--wb-text-secondary, #9ca3af)', marginBottom: '4px' }}>
         {rawLabel === undefined ? '' : formatTime(rawLabel)}
       </div>
       {isAwsFormat ? (
@@ -51,7 +51,10 @@ export const CustomTooltip = ({
         </div>
       ) : (
         payload.map((p) => (
-          <div key={p.name ?? p.color} style={{ color: p.color ?? '#e5e7eb' }}>
+          <div
+            key={p.name ?? p.color}
+            style={{ color: p.color ?? 'var(--wb-text-primary, #e5e7eb)' }}
+          >
             {p.name && <span style={{ marginRight: 4 }}>{p.name}:</span>}
             <strong>{typeof p.value === 'number' ? `${p.value.toFixed(1)}${unit}` : '—'}</strong>
           </div>
@@ -64,11 +67,11 @@ export const CustomTooltip = ({
 export const ErrorBanner = ({ error, children }: { error: string; children?: React.ReactNode }) => (
   <div
     style={{
-      background: '#1c0a0a',
-      border: '1px solid #7f1d1d',
+      background: 'var(--wb-danger-bg, #1c0a0a)',
+      border: '1px solid var(--wb-danger, #7f1d1d)',
       borderRadius: '6px',
       padding: '12px 16px',
-      color: '#fca5a5',
+      color: 'var(--wb-danger, #fca5a5)',
       fontSize: '13px',
       marginBottom: '16px',
     }}
@@ -90,8 +93,8 @@ export interface CardProps {
 export const MetricCard = ({ title, headline, headlineNote, children }: CardProps) => (
   <div
     style={{
-      background: '#111827',
-      border: '1px solid #1f2937',
+      background: 'var(--wb-bg-surface, #111827)',
+      border: '1px solid var(--wb-border-subtle, #1f2937)',
       borderRadius: '8px',
       padding: '12px 14px',
       display: 'flex',
@@ -109,17 +112,35 @@ export const MetricCard = ({ title, headline, headlineNote, children }: CardProp
         gap: '4px',
       }}
     >
-      <span style={{ fontSize: '12px', color: '#9ca3af', fontWeight: 500, lineHeight: 1.3 }}>
+      <span
+        style={{
+          fontSize: '12px',
+          color: 'var(--wb-text-secondary, #9ca3af)',
+          fontWeight: 500,
+          lineHeight: 1.3,
+        }}
+      >
         {title}
       </span>
       <div style={{ textAlign: 'right' }}>
         <span
-          style={{ fontSize: '20px', fontWeight: 700, color: '#f9fafb', letterSpacing: '-0.5px' }}
+          style={{
+            fontSize: '20px',
+            fontWeight: 700,
+            color: 'var(--wb-text-primary, #f9fafb)',
+            letterSpacing: '-0.5px',
+          }}
         >
           {headline}
         </span>
         {headlineNote && (
-          <span style={{ fontSize: '10px', color: '#6b7280', marginLeft: '4px' }}>
+          <span
+            style={{
+              fontSize: '10px',
+              color: 'var(--wb-text-muted, #6b7280)',
+              marginLeft: '4px',
+            }}
+          >
             {headlineNote}
           </span>
         )}
@@ -136,7 +157,7 @@ export const NoData = ({ text = 'Collecting…' }: { text?: string }) => (
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      color: '#374151',
+      color: 'var(--wb-text-muted, #374151)',
       fontSize: '12px',
     }}
   >
@@ -151,7 +172,7 @@ export const SectionTitle = ({ children }: { children: React.ReactNode }) => (
     style={{
       margin: '0 0 12px',
       fontSize: '14px',
-      color: '#d1d5db',
+      color: 'var(--wb-text-secondary, #d1d5db)',
       fontWeight: 600,
       letterSpacing: '0.5px',
       textTransform: 'uppercase',
@@ -211,7 +232,7 @@ export const MetricsToolbar = ({
         alignItems: 'center',
         gap: '6px',
         fontSize: '13px',
-        color: '#9ca3af',
+        color: 'var(--wb-text-secondary, #9ca3af)',
         cursor: 'pointer',
       }}
     >
@@ -223,7 +244,13 @@ export const MetricsToolbar = ({
       <span>Auto-refresh every {refreshIntervalLabel}</span>
     </label>
     {generatedAt && (
-      <span style={{ marginLeft: 'auto', fontSize: '11px', color: '#6b7280' }}>
+      <span
+        style={{
+          marginLeft: 'auto',
+          fontSize: '11px',
+          color: 'var(--wb-text-muted, #6b7280)',
+        }}
+      >
         Last updated:{' '}
         {new Date(generatedAt).toLocaleTimeString([], {
           hour: '2-digit',

@@ -56,7 +56,11 @@ export default function WishPreview({
     <div className="wish-preview-container" style={{ position: 'sticky', top: '24px' }}>
       <div
         className="label-with-info"
-        style={{ borderBottom: '2px solid #e4e9f0', paddingBottom: '8px', marginBottom: '8px' }}
+        style={{
+          borderBottom: '2px solid var(--wb-border-subtle, #e4e9f0)',
+          paddingBottom: '8px',
+          marginBottom: '8px',
+        }}
       >
         <h3 style={{ margin: 0 }}>Card Preview</h3>
         <InfoToggle>

@@ -234,12 +234,14 @@ export default function WiFiQrCode({ variant = 'floating', className = '' }: WiF
           <br />
           <strong>Password:</strong> {wifiPass}
         </p>
-        <p style={{ margin: 0, fontSize: '0.9rem', color: '#94a3b8' }}>
+        <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--wb-text-secondary, #94a3b8)' }}>
           Portal opens automatically upon connecting.
           <br />
           Or visit:
           <br />
-          <strong style={{ color: '#38bdf8', fontSize: '1.1rem' }}>{url}</strong>
+          <strong style={{ color: 'var(--wb-accent-primary, #38bdf8)', fontSize: '1.1rem' }}>
+            {url}
+          </strong>
         </p>
       </div>
     </div>

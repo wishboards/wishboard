@@ -12,10 +12,6 @@ Enhancement and technical-debt work tracked as issues, for traceability:
 - **[#531](https://github.com/wishboards/wishboard/issues/531)** — Drop Storage prototype test polyfill when JSDOM supports Node 25+ uninitialized `globalThis.localStorage` or Node 24 is retired. _(Partially completed: `jsdom` bumped to `^31.0.1`; polyfill retained pending upstream resolution or Node 24 retirement in April 2027)._
 - **[#727](https://github.com/wishboards/wishboard/issues/727)** — ADR-0013 e2e provenance: headers landed (PR #746); remaining producer coverage, CI backdoor budget, and consumer-only labelling. _(Reopened 2026-12-16 after follow-through audit.)_
 
-### UI & Mobile
-
-- **[#750](https://github.com/wishboards/wishboard/issues/750)** — Enforce a CI payload budget and finish the theme-token audit (residual from #710).
-
 ### Dormant Spikes
 
 - **[#751](https://github.com/wishboards/wishboard/issues/751)** — Public-mode content guardrails, only if a public adult/lifestyle board returns; mooted for the current convention demo.

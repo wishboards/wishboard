@@ -357,8 +357,8 @@ export default function ManageWishPage() {
               <span
                 style={{
                   fontSize: '0.9rem',
-                  color: '#e53e3e',
-                  background: '#ffe5e5',
+                  color: 'var(--wb-danger, #e53e3e)',
+                  background: 'var(--wb-danger-bg, #ffe5e5)',
                   padding: '4px 8px',
                   borderRadius: '4px',
                   fontWeight: 'normal',
@@ -398,7 +398,7 @@ export default function ManageWishPage() {
                 (secret ? '&secret=' + encodeURIComponent(secret) : '')
               }
               className="compact-btn"
-              style={{ background: '#1a73e8', textDecoration: 'none' }}
+              style={{ background: 'var(--wb-accent-primary, #1a73e8)', textDecoration: 'none' }}
             >
               View Wishmail
             </a>
@@ -518,8 +518,12 @@ export default function ManageWishPage() {
               type="button"
               className="secondary-button"
               style={{
-                color: wish.is_active ? '#e53e3e' : '#2b6cb0',
-                borderColor: wish.is_active ? '#e53e3e' : '#2b6cb0',
+                color: wish.is_active
+                  ? 'var(--wb-danger, #e53e3e)'
+                  : 'var(--wb-accent-primary, #2b6cb0)',
+                borderColor: wish.is_active
+                  ? 'var(--wb-danger, #e53e3e)'
+                  : 'var(--wb-accent-primary, #2b6cb0)',
               }}
               onClick={toggleWishStatus}
             >
@@ -529,7 +533,10 @@ export default function ManageWishPage() {
               type="button"
               className="secondary-button"
               onClick={handleDelete}
-              style={{ background: '#fee2e2', color: '#b91c1c' }}
+              style={{
+                background: 'var(--wb-danger-bg, #fee2e2)',
+                color: 'var(--wb-danger, #b91c1c)',
+              }}
             >
               Delete Wish
             </button>
