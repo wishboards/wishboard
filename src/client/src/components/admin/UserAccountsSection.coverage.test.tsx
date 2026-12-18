@@ -1,6 +1,6 @@
 import { delay } from '../../utils/testUtils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import UserAccountsSection from './UserAccountsSection';
 import React from 'react';
 
@@ -206,7 +206,6 @@ describe('UserAccountsSection Coverage', () => {
   });
 
   it('handles reset passphrase', async () => {
-    globalThis.confirm = vi.fn(() => true);
     mockFetch
       .mockResolvedValueOnce({
         ok: true,
@@ -233,6 +232,9 @@ describe('UserAccountsSection Coverage', () => {
     // Mock failure
     mockFetch.mockResolvedValueOnce({ ok: false });
     fireEvent.click(screen.getByRole('button', { name: 'Reset Password' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset Password' })
+    );
     // Regression: the server route is keyed on USERNAME, not the opaque account id.
     // A loose `stringContaining('/reset-password')` here let an id-keyed URL 404 in prod.
     await waitFor(() =>
@@ -252,15 +254,19 @@ describe('UserAccountsSection Coverage', () => {
       json: async () => ({ success: true, new_passphrase: 'new-passphrase-123' }),
     });
     fireEvent.click(screen.getByRole('button', { name: 'Reset Password' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset Password' })
+    );
     await waitFor(() =>
       expect(setMessage).toHaveBeenCalledWith(
         'Passphrase for user1 successfully reset! The new passphrase is: new-passphrase-123'
       )
     );
 
-    // Test confirm false
-    globalThis.confirm = vi.fn(() => false);
+    // Test confirm false (Cancel)
     fireEvent.click(screen.getByRole('button', { name: 'Reset Password' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     // Wait a tick to ensure fetch isn't called again
     await delay(0);
   });
@@ -432,11 +438,13 @@ describe('UserAccountsSection Coverage', () => {
   });
 
   it('resetPassphrase 401 fires onSessionExpired', async () => {
-    globalThis.confirm = vi.fn(() => true);
     const onSessionExpired = vi.fn();
     await renderWithSession(onSessionExpired);
     mockFetch.mockResolvedValueOnce({ ok: false, status: 401 });
     fireEvent.click(screen.getByRole('button', { name: 'Reset Password' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset Password' })
+    );
     await waitFor(() => expect(onSessionExpired).toHaveBeenCalled());
   });
 

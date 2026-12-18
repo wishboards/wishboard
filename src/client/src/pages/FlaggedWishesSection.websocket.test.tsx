@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, act, fireEvent, within } from '@testing-library/react';
 import { io } from 'socket.io-client';
 import FlaggedWishesSection from '../components/admin/FlaggedWishesSection';
 import React from 'react';
@@ -152,7 +152,6 @@ describe('FlaggedWishesSection WebSocket', () => {
   });
 
   it('allows clearing all flags with confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     globalThis.fetch = vi.fn().mockImplementation((url, init) => {
       if (url === '/api/admin/flags') {
         return Promise.resolve({
@@ -170,9 +169,10 @@ describe('FlaggedWishesSection WebSocket', () => {
     await waitFor(() => expect(screen.getByText('Flagged wish A')).toBeInTheDocument());
 
     const clearAllBtn = screen.getByRole('button', { name: /Clear All Flags/i });
-    act(() => {
-      clearAllBtn.click();
-    });
+    fireEvent.click(clearAllBtn);
+
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /Clear All Flags/i }));
 
     await waitFor(() =>
       expect(defaultProps.setMessage).toHaveBeenCalledWith('Cleared all flags successfully.')
@@ -209,26 +209,27 @@ describe('FlaggedWishesSection WebSocket', () => {
       expect(defaultProps.setError).toHaveBeenCalledWith('Failed to clear flag.')
     );
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const clearAllBtn = screen.getByRole('button', { name: /Clear All Flags/i });
-    act(() => {
-      clearAllBtn.click();
-    });
+    fireEvent.click(clearAllBtn);
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /Clear All Flags/i }));
+
     await waitFor(() =>
       expect(defaultProps.setError).toHaveBeenCalledWith('Failed to clear all flags.')
     );
   });
 
   it('aborts clearAllFlags when user cancels prompt', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<FlaggedWishesSection {...defaultProps} />);
     await waitFor(() => expect(screen.getByText('Flagged wish A')).toBeInTheDocument());
 
     const clearAllBtn = screen.getByRole('button', { name: /Clear All Flags/i });
-    act(() => {
-      clearAllBtn.click();
-    });
+    fireEvent.click(clearAllBtn);
 
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /Cancel/i }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(defaultProps.setMessage).not.toHaveBeenCalledWith('Cleared all flags successfully.');
   });
 });

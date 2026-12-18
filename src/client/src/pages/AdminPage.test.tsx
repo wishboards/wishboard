@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react';
 import React from 'react';
 import AdminPage from './AdminPage';
 import { extractUrl } from '../../../../tests/testUtils';
@@ -408,7 +408,6 @@ describe('AdminPage', () => {
   it('can clear all flags in bulk', async () => {
     mockUser = { id: 'admin-id', username: 'admin', role: 'admin' };
     mockToken = 'admin-token';
-    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
 
     render(<AdminPage />);
     await act(async () => {
@@ -419,6 +418,11 @@ describe('AdminPage', () => {
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Clear All Flags/i }));
+    });
+
+    const dialog = screen.getByRole('dialog');
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: /Clear All Flags/i }));
     });
 
     await waitFor(() => {

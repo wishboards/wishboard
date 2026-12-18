@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import React from 'react';
 import { useTheme } from '../../hooks/useTheme';
 import { getSocket } from '../../hooks/useWebSocket';
@@ -219,7 +219,6 @@ describe('Empirical Verification: Theming and Branding Studio', () => {
 
   describe('Scenario 2: Reset Safety and Form State Preservation', () => {
     it('cancelling confirmation strictly aborts DELETE request and preserves unsaved user modifications', async () => {
-      const confirmSpy = vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
       const setMessageMock = vi.fn();
       const setErrorMock = vi.fn();
 
@@ -272,9 +271,17 @@ describe('Empirical Verification: Theming and Branding Studio', () => {
       });
 
       // Confirm dialog was presented
-      expect(confirmSpy).toHaveBeenCalledWith(
-        'Are you sure you want to reset all branding settings to event profile defaults?'
-      );
+      const cancelDialog = screen.getByRole('dialog');
+      expect(
+        within(cancelDialog).getByText(
+          'Are you sure you want to reset all branding settings to event profile defaults?'
+        )
+      ).toBeInTheDocument();
+
+      await act(async () => {
+        fireEvent.click(within(cancelDialog).getByRole('button', { name: /cancel/i }));
+      });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
       // Verify DELETE was NOT called
       expect(fetchSpy).not.toHaveBeenCalledWith(
@@ -288,7 +295,6 @@ describe('Empirical Verification: Theming and Branding Studio', () => {
       expect(primaryHexInput.value).toBe('#123456');
 
       // Confirm dialog accepted on second attempt
-      confirmSpy.mockReturnValue(true);
       fetchSpy.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = extractUrl(input);
         if (url.endsWith('/api/admin/branding')) {
@@ -308,6 +314,11 @@ describe('Empirical Verification: Theming and Branding Studio', () => {
         fireEvent.click(resetBtn);
       });
 
+      const confirmDialog = screen.getByRole('dialog');
+      await act(async () => {
+        fireEvent.click(within(confirmDialog).getByRole('button', { name: /reset to defaults/i }));
+      });
+
       // Now DELETE must have been dispatched
       expect(fetchSpy).toHaveBeenCalledWith(
         expect.stringContaining('/api/admin/branding'),
@@ -325,7 +336,6 @@ describe('Empirical Verification: Theming and Branding Studio', () => {
     });
 
     it('falls back to DEFAULT_BRANDING if DELETE returns success without branding object', async () => {
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
       const setMessageMock = vi.fn();
       const setErrorMock = vi.fn();
 
@@ -359,6 +369,11 @@ describe('Empirical Verification: Theming and Branding Studio', () => {
 
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: /reset to defaults/i }));
+      });
+
+      const dialog = screen.getByRole('dialog');
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: /reset to defaults/i }));
       });
 
       await waitFor(() => {
@@ -474,7 +489,6 @@ describe('Empirical Verification: Theming and Branding Studio', () => {
     });
 
     it('displays error banner when DELETE returns error message from server', async () => {
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
       const setMessageMock = vi.fn();
       const setErrorMock = vi.fn();
 
@@ -510,13 +524,17 @@ describe('Empirical Verification: Theming and Branding Studio', () => {
         fireEvent.click(screen.getByRole('button', { name: /reset to defaults/i }));
       });
 
+      const dialog = screen.getByRole('dialog');
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: /reset to defaults/i }));
+      });
+
       await waitFor(() => {
         expect(setErrorMock).toHaveBeenCalledWith('Database locked');
       });
     });
 
     it('displays error banner when DELETE encounters network rejection', async () => {
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
       const setMessageMock = vi.fn();
       const setErrorMock = vi.fn();
 
@@ -546,6 +564,11 @@ describe('Empirical Verification: Theming and Branding Studio', () => {
 
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: /reset to defaults/i }));
+      });
+
+      const dialog = screen.getByRole('dialog');
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: /reset to defaults/i }));
       });
 
       await waitFor(() => {

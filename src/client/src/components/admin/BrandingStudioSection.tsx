@@ -3,6 +3,7 @@ import { BrandingConfig, ThemePreset, BoardTexture } from '../../EventProfileCon
 import { resolveBoardTextureCss } from '../../hooks/useTheme';
 import { checkWcagAA } from '../../utils/contrast';
 import { apiClient } from '../../api/client';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 export interface SectionProps {
   authHeader: Record<string, string>;
@@ -391,6 +392,7 @@ export default function BrandingStudioSection({
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingBg, setUploadingBg] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [branding, setBranding] = useState<BrandingConfig>(DEFAULT_BRANDING);
 
   const loadBranding = useCallback(async () => {
@@ -560,15 +562,8 @@ export default function BrandingStudioSection({
     }
   };
 
-  const handleReset = async () => {
-    if (
-      !globalThis.confirm(
-        'Are you sure you want to reset all branding settings to event profile defaults?'
-      )
-    ) {
-      return;
-    }
-
+  const confirmReset = async () => {
+    setShowResetConfirm(false);
     setMessage(null);
     setError(null);
     setSaving(true);
@@ -862,7 +857,7 @@ export default function BrandingStudioSection({
           <button
             type="button"
             className="secondary-button"
-            onClick={handleReset}
+            onClick={() => setShowResetConfirm(true)}
             disabled={saving}
             style={{ color: '#ef4444' }}
           >
@@ -870,6 +865,15 @@ export default function BrandingStudioSection({
           </button>
         </div>
       </form>
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        title="Reset Branding"
+        message="Are you sure you want to reset all branding settings to event profile defaults?"
+        confirmLabel="Reset to Defaults"
+        danger={true}
+        onConfirm={confirmReset}
+        onCancel={() => setShowResetConfirm(false)}
+      />
     </section>
   );
 }
