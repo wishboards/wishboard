@@ -24,7 +24,7 @@ jobs:
         with:
           fetch-depth: 0 # Full history for gitleaks
       - name: Use Node.js 24.x
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 24.x
           cache: 'npm'
@@ -50,7 +50,7 @@ jobs:
           fi
       - name: Check for breaking API changes
         if: github.event_name == 'pull_request' && steps.check-base.outputs.has_base == 'true'
-        uses: oasdiff/oasdiff-action/breaking@4f50425ca28af94d3ece0bd23d5a59bc321eacd8 # v0
+        uses: oasdiff/oasdiff-action/breaking@df67b70d103a126bd04891f9cbe153c9b960fdc6 # v0
         with:
           base: 'origin/${{ github.base_ref }}:api/openapi.json'
           revision: 'HEAD:api/openapi.json'
@@ -76,7 +76,7 @@ jobs:
         with:
           fetch-depth: 0 # Full history: better SonarQube relevancy
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
@@ -142,7 +142,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Use Node.js 24.x
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 24.x
           cache: 'npm'
