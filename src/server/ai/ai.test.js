@@ -963,5 +963,81 @@ describe('AI Module', () => {
       globalThis.fetch = vi.fn().mockRejectedValue(new Error('Network down'));
       expect(await emb.generateEmbedding('test wish')).toEqual([]);
     });
+
+    it('CloudInferenceProvider validates rule signal payloads and drops malformed rule signals', async () => {
+      const signals = [
+        {
+          proposal_type: 'rule',
+          key: 'enby',
+          payload: {
+            rule_type: 'expansion',
+            trigger_attribute: 'gender',
+            trigger_value: 'enby',
+            target_attribute: 'gender',
+            target_value: 'nonbinary',
+          },
+        },
+        {
+          proposal_type: 'rule',
+          key: 'missing-fields-rule',
+          payload: { categoryId: 'interests', term: 'rope' },
+        },
+        {
+          proposal_type: 'rule',
+          key: 'bad-rule-type',
+          payload: {
+            rule_type: 'invented_type',
+            trigger_attribute: 'interests',
+            trigger_value: 'a',
+            target_attribute: 'interests',
+            target_value: 'b',
+          },
+        },
+        {
+          proposal_type: 'rule',
+          key: 'pii-in-rule',
+          payload: {
+            rule_type: 'expansion',
+            trigger_attribute: 'interests',
+            trigger_value: 'user@example.com',
+            target_attribute: 'interests',
+            target_value: 'bondage',
+          },
+        },
+      ];
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  suggestedCreatorAttributes: {},
+                  suggestedDesiredAttributes: {},
+                  unmappedSignals: signals,
+                  reasoning: 'ok',
+                }),
+              },
+            },
+          ],
+        }),
+      });
+
+      const cloud = new CloudInferenceProvider({ apiKey: 'test-key' });
+      const res = await cloud.suggestAttributes({ content: 'test wish', taxonomy: [] });
+      expect(res.unmappedSignals).toEqual([
+        {
+          proposal_type: 'rule',
+          key: 'enby',
+          payload: {
+            rule_type: 'expansion',
+            trigger_attribute: 'gender',
+            trigger_value: 'enby',
+            target_attribute: 'gender',
+            target_value: 'nonbinary',
+          },
+        },
+      ]);
+    });
   });
 });

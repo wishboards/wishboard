@@ -60,6 +60,17 @@ export default function GovernanceQueueSection({
   const [aliasTargetAttr, setAliasTargetAttr] = useState<string>('interests');
   const [aliasTargetValue, setAliasTargetValue] = useState<string>('');
 
+  const [convertingId, setConvertingId] = useState<number | null>(null);
+  const [convertRuleType, setConvertRuleType] = useState<
+    'enrichment' | 'acceptance' | 'expansion' | 'cross_match' | 'exclusion'
+  >('expansion');
+  const [convertTriggerAttr, setConvertTriggerAttr] = useState<string>('interests');
+  const [convertTriggerValue, setConvertTriggerValue] = useState<string>('');
+  const [convertTargetAttr, setConvertTargetAttr] = useState<string>('interests');
+  const [convertTargetValue, setConvertTargetValue] = useState<string>('');
+  const [convertContextAttr, setConvertContextAttr] = useState<string>('');
+  const [convertContextValue, setConvertContextValue] = useState<string>('');
+
   const [stickerCandidates, setStickerCandidates] = useState<Record<number, StickerCandidateState>>(
     {}
   );
@@ -282,6 +293,72 @@ export default function GovernanceQueueSection({
 
     setAliasingId(null);
     setMessage(`Mapped "${proposal.normalized_key}" as alias to "${aliasTargetValue.trim()}".`);
+    await loadProposals();
+  };
+
+  const startConvertToRule = (proposal: TaxonomyProposal) => {
+    setConvertingId(proposal.id);
+    setEditingId(null);
+    setAliasingId(null);
+    setValidationBanner(null);
+    const defaultAttr =
+      typeof proposal.proposed_payload?.categoryId === 'string' &&
+      proposal.proposed_payload.categoryId.trim()
+        ? proposal.proposed_payload.categoryId.trim()
+        : 'interests';
+    setConvertRuleType('expansion');
+    setConvertTriggerAttr(defaultAttr);
+    setConvertTriggerValue(proposal.normalized_key);
+    setConvertTargetAttr(defaultAttr);
+    setConvertTargetValue('');
+    setConvertContextAttr('');
+    setConvertContextValue('');
+  };
+
+  const submitConvertToRule = async (proposal: TaxonomyProposal) => {
+    setError(null);
+    setMessage(null);
+    setValidationBanner(null);
+
+    if (
+      !convertTriggerAttr.trim() ||
+      !convertTriggerValue.trim() ||
+      !convertTargetAttr.trim() ||
+      !convertTargetValue.trim()
+    ) {
+      setError('Trigger and target attributes and values are required.');
+      return;
+    }
+
+    const { response, error: apiErr } = await apiClient.POST('/api/admin/proposals/{id}/convert', {
+      headers: authHeader,
+      params: { path: { id: String(proposal.id) } },
+      body: {
+        rule_type: convertRuleType,
+        trigger_attribute: convertTriggerAttr.trim(),
+        trigger_value: convertTriggerValue.trim(),
+        target_attribute: convertTargetAttr.trim(),
+        target_value: convertTargetValue.trim(),
+        ...(convertContextAttr.trim() ? { context_attribute: convertContextAttr.trim() } : {}),
+        ...(convertContextValue.trim() ? { context_value: convertContextValue.trim() } : {}),
+      },
+    });
+
+    if (response.status === 401) {
+      onSessionExpired?.();
+      return;
+    }
+
+    if (!response.ok) {
+      const errObj = apiErr as unknown as { error?: string } | undefined;
+      setError(errObj?.error || 'Failed to convert proposal to rule.');
+      return;
+    }
+
+    setConvertingId(null);
+    setMessage(
+      `Converted "${proposal.normalized_key}" to rule proposal. Review and click "Approve Rule" to validate & promote.`
+    );
     await loadProposals();
   };
 
@@ -711,6 +788,103 @@ export default function GovernanceQueueSection({
                 </div>
               )}
 
+              {convertingId === proposal.id && (
+                <div style={{ marginTop: '10px', display: 'grid', gap: '8px' }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gap: '8px',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                    }}
+                  >
+                    <label>
+                      Rule Type
+                      <select
+                        aria-label="Convert rule type"
+                        value={convertRuleType}
+                        onChange={(e) =>
+                          setConvertRuleType(
+                            e.target.value as
+                              | 'enrichment'
+                              | 'acceptance'
+                              | 'expansion'
+                              | 'cross_match'
+                              | 'exclusion'
+                          )
+                        }
+                      >
+                        <option value="expansion">expansion</option>
+                        <option value="enrichment">enrichment</option>
+                        <option value="cross_match">cross_match</option>
+                        <option value="acceptance">acceptance</option>
+                        <option value="exclusion">exclusion</option>
+                      </select>
+                    </label>
+                    <label>
+                      Trigger Attribute
+                      <input
+                        aria-label="Convert trigger attribute"
+                        value={convertTriggerAttr}
+                        onChange={(e) => setConvertTriggerAttr(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Trigger Value
+                      <input
+                        aria-label="Convert trigger value"
+                        value={convertTriggerValue}
+                        onChange={(e) => setConvertTriggerValue(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Target Attribute
+                      <input
+                        aria-label="Convert target attribute"
+                        value={convertTargetAttr}
+                        onChange={(e) => setConvertTargetAttr(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Target Value
+                      <input
+                        aria-label="Convert target value"
+                        placeholder="e.g. bondage"
+                        value={convertTargetValue}
+                        onChange={(e) => setConvertTargetValue(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Context Attribute (optional)
+                      <input
+                        aria-label="Convert context attribute"
+                        value={convertContextAttr}
+                        onChange={(e) => setConvertContextAttr(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Context Value (optional)
+                      <input
+                        aria-label="Convert context value"
+                        value={convertContextValue}
+                        onChange={(e) => setConvertContextValue(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button type="button" onClick={() => submitConvertToRule(proposal)}>
+                      Save Rule Proposal
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => setConvertingId(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {proposal.status === 'pending' && (
                 <div className="wish-actions" style={{ marginTop: '10px', flexWrap: 'wrap' }}>
                   <button type="button" onClick={() => handleApprove(proposal)}>
@@ -737,6 +911,15 @@ export default function GovernanceQueueSection({
                   >
                     Map as Alias
                   </button>
+                  {proposal.proposal_type !== 'rule' && (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => startConvertToRule(proposal)}
+                    >
+                      Convert to Rule
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="secondary-button"

@@ -193,4 +193,71 @@ describe('Admin Taxonomy Governance Queue API (/api/admin/proposals)', () => {
     expect(exportRes.body.stickersYaml).toBeTruthy();
     expect(Object.keys(exportRes.body.assets).length).toBeGreaterThan(0);
   });
+
+  it('converts a pending suggestion to a rule proposal via POST /convert and handles 400/404/409', async () => {
+    await harvestSignals([
+      {
+        proposal_type: 'suggestion',
+        key: 'rope-art',
+        payload: { categoryId: 'interests', term: 'rope-art' },
+      },
+    ]);
+
+    const listRes = await request(app)
+      .get('/api/admin/proposals?includeBelowQuorum=true')
+      .set('Authorization', `Bearer ${adminToken}`);
+    const target = listRes.body.proposals.find((p) => p.normalized_key === 'rope-art');
+    expect(target).toBeDefined();
+
+    // PATCH with rule-shaped payload on a suggestion returns structured 400 (not 500)
+    const badPatch = await request(app)
+      .patch(`/api/admin/proposals/${target.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        payload: {
+          rule_type: 'expansion',
+          trigger_attribute: 'interests',
+          trigger_value: 'rope-art',
+          target_attribute: 'interests',
+          target_value: 'bondage',
+        },
+      });
+    expect(badPatch.status).toBe(400);
+
+    // Convert with invalid rule fields -> 400
+    const badConvert = await request(app)
+      .post(`/api/admin/proposals/${target.id}/convert`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ rule_type: 'invalid_type', trigger_attribute: 'interests' });
+    expect(badConvert.status).toBe(400);
+
+    // Convert nonexistent id -> 404
+    const notFoundConvert = await request(app)
+      .post('/api/admin/proposals/999999/convert')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        rule_type: 'expansion',
+        trigger_attribute: 'interests',
+        trigger_value: 'rope-art',
+        target_attribute: 'interests',
+        target_value: 'bondage',
+      });
+    expect(notFoundConvert.status).toBe(404);
+
+    // Valid conversion -> 200
+    const okConvert = await request(app)
+      .post(`/api/admin/proposals/${target.id}/convert`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        rule_type: 'expansion',
+        trigger_attribute: 'interests',
+        trigger_value: 'rope-art',
+        target_attribute: 'interests',
+        target_value: 'bondage',
+      });
+    expect(okConvert.status).toBe(200);
+    expect(okConvert.body.success).toBe(true);
+    expect(okConvert.body.proposal.proposal_type).toBe('rule');
+    expect(okConvert.body.proposal.proposed_payload.rule_type).toBe('expansion');
+  });
 });

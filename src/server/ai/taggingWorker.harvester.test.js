@@ -168,4 +168,84 @@ describe('Runtime Gap Harvester (taggingWorker + LocalProvider + CloudProvider)'
       processWishJob({ wishId: 'wish-disabled-1', content: '   ', skipInference: true })
     ).resolves.toBeUndefined();
   });
+
+  it('harvests organic CloudProvider rule signals to quorum, approves valid rule, and rejects conflicting rule with 422', async () => {
+    process.env.AI_PROVIDER = 'cloud';
+    process.env.AI_API_KEY = 'test-key';
+    vi.spyOn(socketModule, 'emitAiSuggestionsReady').mockImplementation(() => {});
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                suggestedCreatorAttributes: {},
+                suggestedDesiredAttributes: {},
+                suggestedContent: null,
+                unmappedSignals: [
+                  {
+                    proposal_type: 'rule',
+                    key: 'shibari-expansion',
+                    payload: {
+                      rule_type: 'expansion',
+                      trigger_attribute: 'interests',
+                      trigger_value: 'shibari',
+                      target_attribute: 'interests',
+                      target_value: 'bondage',
+                    },
+                  },
+                  {
+                    proposal_type: 'rule',
+                    key: 'self-conflict-rule',
+                    payload: {
+                      rule_type: 'exclusion',
+                      trigger_attribute: 'role',
+                      trigger_value: 'switch',
+                      target_attribute: 'role',
+                      target_value: 'switch',
+                    },
+                  },
+                ],
+                reasoning: 'Detected organic rule signals',
+              }),
+            },
+          },
+        ],
+      }),
+    });
+
+    const now = new Date().toISOString();
+    for (let i = 1; i <= 3; i += 1) {
+      const wishId = `wish-org-rule-${i}`;
+      await db
+        .prepare('INSERT INTO wishes (id, content, created_at, updated_at) VALUES (?, ?, ?, ?)')
+        .run(wishId, `Organic rule wish ${i}`, now, now);
+      await processWishJob({ wishId, content: `Organic rule wish ${i}` });
+    }
+
+    // Both rule proposals should now be at quorum >= 3 in pending list
+    const { proposals } = await proposalsManager.listProposals({ status: 'pending', minQuorum: 3 });
+    const validRule = proposals.find((p) => p.normalized_key === 'shibari-expansion');
+    const conflictRule = proposals.find((p) => p.normalized_key === 'self-conflict-rule');
+    expect(validRule).toBeDefined();
+    expect(validRule.proposal_type).toBe('rule');
+    expect(validRule.occurrence_count).toBe(3);
+    expect(conflictRule).toBeDefined();
+    expect(conflictRule.proposal_type).toBe('rule');
+    expect(conflictRule.occurrence_count).toBe(3);
+
+    // Valid rule approves and promotes
+    const approved = await proposalsManager.approveProposal(validRule.id);
+    expect(approved.proposal.status).toBe('approved');
+    expect(approved.promoted.type).toBe('rule');
+
+    // Conflicting rule fails with 422 and stays pending
+    await expect(proposalsManager.approveProposal(conflictRule.id)).rejects.toMatchObject({
+      status: 422,
+    });
+    const stillPending = await proposalsManager.getProposalById(conflictRule.id);
+    expect(stillPending.status).toBe('pending');
+  });
 });

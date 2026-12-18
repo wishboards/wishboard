@@ -677,6 +677,19 @@ export const UpdateProposalPayloadInputSchema = registry.register(
   })
 );
 
+export const ConvertProposalToRuleInputSchema = registry.register(
+  'ConvertProposalToRuleInput',
+  z.object({
+    rule_type: z.enum(['enrichment', 'acceptance', 'expansion', 'cross_match', 'exclusion']),
+    trigger_attribute: z.string().openapi({ example: 'interests' }),
+    trigger_value: z.string().openapi({ example: 'rope' }),
+    target_attribute: z.string().openapi({ example: 'interests' }),
+    target_value: z.string().openapi({ example: 'bondage' }),
+    context_attribute: z.string().optional().openapi({ example: 'role' }),
+    context_value: z.string().optional().openapi({ example: 'switch' }),
+  })
+);
+
 export const ApproveProposalInputSchema = registry.register(
   'ApproveProposalInput',
   z.object({
@@ -1520,6 +1533,15 @@ addAdminRoute({
   summary: 'Edit taxonomy proposal payload',
   params: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
   requestSchema: UpdateProposalPayloadInputSchema,
+  responseSchema: ProposalMutationResponseSchema,
+});
+
+addAdminRoute({
+  method: 'post',
+  path: '/api/admin/proposals/{id}/convert',
+  summary: 'Convert pending taxonomy proposal into a rule proposal',
+  params: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+  requestSchema: ConvertProposalToRuleInputSchema,
   responseSchema: ProposalMutationResponseSchema,
 });
 
