@@ -91,9 +91,11 @@ test.describe('Admin Panel Navigation & Sections E2E Tests', () => {
     );
     await expect(userCard).toContainText('Role: user');
 
-    // 6. Reset user passphrase (auto-accept browser confirm dialog) and verify non-undefined 3-word passphrase
-    page.once('dialog', (dialog) => dialog.accept());
+    // 6. Reset user passphrase via ConfirmDialog and verify non-undefined 3-word passphrase
     await userCard.locator('button:has-text("Reset Password")').click();
+    const resetDialog = page.locator('[role="dialog"]');
+    await expect(resetDialog).toBeVisible();
+    await resetDialog.locator('button:has-text("Reset Password")').click();
     const resetBanner = page.locator('.message.success');
     await expect(resetBanner).toContainText(
       `Passphrase for ${targetUsername} successfully reset! The new passphrase is:`

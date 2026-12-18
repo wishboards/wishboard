@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import ConfirmDeleteAccountModal from '../ConfirmDeleteAccountModal';
 import DemoSeederSection from './DemoSeederSection';
 import { apiClient } from '../../api/client';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 interface UserAccountsSectionProps {
   authHeader: Record<string, string>;
@@ -35,6 +36,7 @@ export default function UserAccountsSection({
     return false;
   };
   const [users, setUsers] = useState<Array<{ id: string; username: string; role: string }>>([]);
+  const [pendingResetUsername, setPendingResetUsername] = useState<string | null>(null);
   const [userToDelete, setUserToDelete] = useState<string | null>(null);
   const [deletePreview, setDeletePreview] = useState<{
     wishesCount: number;
@@ -94,13 +96,14 @@ export default function UserAccountsSection({
   // The server route is keyed on USERNAME (POST /api/admin/users/{username}/reset-password)
   // and responds with snake_case `new_passphrase` — see src/server/routes/admin.js and the
   // OpenAPI spec. Passing the opaque account id here 404s ("User not found").
-  const resetPassphrase = async (username: string) => {
-    if (
-      !globalThis.confirm(
-        "Are you sure you want to reset this user's passphrase? Any active sessions will be terminated."
-      )
-    )
-      return;
+  const resetPassphrase = (username: string) => {
+    setPendingResetUsername(username);
+  };
+
+  const confirmResetPassphrase = async () => {
+    if (!pendingResetUsername) return;
+    const username = pendingResetUsername;
+    setPendingResetUsername(null);
     setMessage(null);
     setError(null);
     const { data, response } = await apiClient.POST('/api/admin/users/{username}/reset-password', {
@@ -224,6 +227,16 @@ export default function UserAccountsSection({
           onConfirm={confirmDelete}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={pendingResetUsername !== null}
+        title="Reset Passphrase"
+        message="Are you sure you want to reset this user's passphrase? Any active sessions will be terminated."
+        confirmLabel="Reset Password"
+        danger={true}
+        onConfirm={confirmResetPassphrase}
+        onCancel={() => setPendingResetUsername(null)}
+      />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { apiClient, type ApiSchemas } from '../../api/client';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 const getSortIcon = (ruleSort: { key: string; dir: 'asc' | 'desc' }, key: string) => {
   if (ruleSort.key !== key) return '';
@@ -246,6 +247,7 @@ export default function MatchingRulesSection({
   refreshCounter,
 }: Readonly<MatchingRulesSectionProps>) {
   const [rules, setRules] = useState<Array<Rule>>([]);
+  const [pendingDeleteRuleId, setPendingDeleteRuleId] = useState<string | null>(null);
   const [ruleFilter, setRuleFilter] = useState('');
   const [ruleSort, setRuleSort] = useState<{ key: string; dir: 'asc' | 'desc' }>({
     key: 'created_at',
@@ -297,9 +299,15 @@ export default function MatchingRulesSection({
     }
   };
 
-  const deleteRule = async (id?: string) => {
+  const deleteRule = (id?: string) => {
     if (!id) return;
-    if (!globalThis.confirm('Are you sure you want to delete this rule?')) return;
+    setPendingDeleteRuleId(id);
+  };
+
+  const confirmDeleteRule = async () => {
+    if (!pendingDeleteRuleId) return;
+    const id = pendingDeleteRuleId;
+    setPendingDeleteRuleId(null);
     setMessage(null);
     setError(null);
     const { response } = await apiClient.DELETE('/api/rules/{id}', {
@@ -390,6 +398,15 @@ export default function MatchingRulesSection({
         setNewRule={setNewRule}
         saveRule={saveRule}
         cancelEdit={cancelEdit}
+      />
+      <ConfirmDialog
+        isOpen={pendingDeleteRuleId !== null}
+        title="Delete Rule"
+        message="Are you sure you want to delete this rule?"
+        confirmLabel="Delete"
+        danger={true}
+        onConfirm={confirmDeleteRule}
+        onCancel={() => setPendingDeleteRuleId(null)}
       />
     </section>
   );

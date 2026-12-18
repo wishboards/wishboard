@@ -18,7 +18,6 @@ Enhancement and technical-debt work tracked as issues, for traceability:
 
 ### UI & Mobile
 
-- **[#749](https://github.com/wishboards/wishboard/issues/749)** — Migrate remaining native `confirm()` call sites in four admin sections to `ConfirmDialog` (residual from #709).
 - **[#750](https://github.com/wishboards/wishboard/issues/750)** — Enforce a CI payload budget and finish the theme-token audit (residual from #710).
 
 ### Dormant Spikes

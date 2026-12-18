@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react';
 import React from 'react';
 import BrandingStudioSection, { validateRasterFile } from './BrandingStudioSection';
 import { extractUrl } from '../../../../../tests/testUtils';
@@ -634,8 +634,6 @@ describe('BrandingStudioSection', () => {
     });
 
     it('resets branding to profile defaults via DELETE /api/admin/branding upon confirmation', async () => {
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
-
       let deleteCalled = false;
       globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = extractUrl(input);
@@ -670,6 +668,17 @@ describe('BrandingStudioSection', () => {
         fireEvent.click(screen.getByRole('button', { name: /reset to defaults/i }));
       });
 
+      const dialog = screen.getByRole('dialog');
+      expect(
+        within(dialog).getByText(
+          'Are you sure you want to reset all branding settings to event profile defaults?'
+        )
+      ).toBeInTheDocument();
+
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: /reset to defaults/i }));
+      });
+
       await waitFor(() => {
         expect(setMessageMock).toHaveBeenCalledWith(
           'Branding configuration reset to profile defaults.'
@@ -680,8 +689,6 @@ describe('BrandingStudioSection', () => {
     });
 
     it('aborts reset if user cancels confirmation dialog', async () => {
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
-
       const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
         const url = extractUrl(input);
         if (url.endsWith('/api/admin/branding')) {
@@ -708,6 +715,13 @@ describe('BrandingStudioSection', () => {
         fireEvent.click(screen.getByRole('button', { name: /reset to defaults/i }));
       });
 
+      const dialog = screen.getByRole('dialog');
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: /cancel/i }));
+      });
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
       // DELETE should NOT have been called
       expect(fetchSpy).not.toHaveBeenCalledWith(
         expect.stringContaining('/api/admin/branding'),
@@ -716,8 +730,6 @@ describe('BrandingStudioSection', () => {
     });
 
     it('handles 401 when resetting branding', async () => {
-      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
-
       globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = extractUrl(input);
         if (url.endsWith('/api/admin/branding')) {
@@ -749,6 +761,11 @@ describe('BrandingStudioSection', () => {
 
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: /reset to defaults/i }));
+      });
+
+      const dialog = screen.getByRole('dialog');
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: /reset to defaults/i }));
       });
 
       await waitFor(() => {

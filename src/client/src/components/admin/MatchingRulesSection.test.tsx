@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import MatchingRulesSection from './MatchingRulesSection';
 import { createRule } from '../../../../../tests/testUtils';
@@ -189,7 +189,6 @@ describe('MatchingRulesSection', () => {
   });
 
   it('handles rule deletion with confirmation', async () => {
-    const confirmSpy = vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.includes('/api/rules/') && init?.method === 'DELETE') {
@@ -207,15 +206,18 @@ describe('MatchingRulesSection', () => {
     const deleteButtons = screen.getAllByRole('button', { name: /Delete/i });
     fireEvent.click(deleteButtons[0]);
 
-    expect(confirmSpy).toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog');
+    expect(
+      within(dialog).getByText('Are you sure you want to delete this rule?')
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Delete$/i }));
+
     await waitFor(() => {
       expect(mockSetMessage).toHaveBeenCalledWith(expect.stringContaining('Deleted rule'));
     });
   });
 
   it('cancels deletion if confirm is rejected or handles delete failure', async () => {
-    vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
-
     renderSection();
 
     await waitFor(() =>
@@ -225,10 +227,12 @@ describe('MatchingRulesSection', () => {
     const deleteButtons = screen.getAllByRole('button', { name: /Delete/i });
     fireEvent.click(deleteButtons[0]);
 
+    const cancelDialog = screen.getByRole('dialog');
+    fireEvent.click(within(cancelDialog).getByRole('button', { name: /Cancel/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(mockSetMessage).not.toHaveBeenCalledWith(expect.stringContaining('Deleted rule'));
 
     // Test delete API failure
-    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.includes('/api/rules/') && init?.method === 'DELETE') {
@@ -238,6 +242,8 @@ describe('MatchingRulesSection', () => {
     });
 
     fireEvent.click(deleteButtons[0]);
+    const confirmDialog = screen.getByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: /^Delete$/i }));
 
     await waitFor(() => {
       expect(mockSetError).toHaveBeenCalledWith('Failed to delete rule.');

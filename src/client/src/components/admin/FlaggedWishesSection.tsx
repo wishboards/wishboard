@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useWebSocket } from '../../hooks/useWebSocket';
 import { apiClient } from '../../api/client';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 interface FlaggedWish {
   id: string;
@@ -94,6 +95,7 @@ export default function FlaggedWishesSection({
   refreshCounter,
 }: Readonly<FlaggedWishesSectionProps>) {
   const { flags, loadFlags } = useFlaggedWishes(authHeader, setError, refreshCounter);
+  const [showClearAllConfirm, setShowClearAllConfirm] = useState(false);
 
   const removeWish = async (id: string) => {
     setMessage(null);
@@ -125,9 +127,8 @@ export default function FlaggedWishesSection({
     void loadFlags();
   };
 
-  const clearAllFlags = async () => {
-    if (!globalThis.confirm('Are you sure you want to clear flags for all remaining wishes?'))
-      return;
+  const confirmClearAllFlags = async () => {
+    setShowClearAllConfirm(false);
     setMessage(null);
     setError(null);
     const { response } = await apiClient.POST('/api/admin/wishes/clear-all-flags', {
@@ -160,11 +161,24 @@ export default function FlaggedWishesSection({
       </div>
       {flags.length > 0 && (
         <div className="admin-bulk-actions">
-          <button type="button" className="secondary-button" onClick={clearAllFlags}>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => setShowClearAllConfirm(true)}
+          >
             Clear All Flags
           </button>
         </div>
       )}
+      <ConfirmDialog
+        isOpen={showClearAllConfirm}
+        title="Clear All Flags"
+        message="Are you sure you want to clear flags for all remaining wishes?"
+        confirmLabel="Clear All Flags"
+        danger={true}
+        onConfirm={confirmClearAllFlags}
+        onCancel={() => setShowClearAllConfirm(false)}
+      />
     </section>
   );
 }
