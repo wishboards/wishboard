@@ -63,6 +63,13 @@ jobs:
           except json.JSONDecodeError:
               deps = []
 
+          # Dependabot's fetch-metadata reports transitive deps as "indirect"
+          # without ":development", while the PR title still uses deps-dev.
+          is_dev_title = bool(re.match(r"^(chore|build)\(deps-dev\):", title))
+
+          def is_dev_dep(dt):
+              return "development" in dt or (dt == "indirect" and is_dev_title)
+
           def dep_eligible(dep):
               ut = dep.get("updateType") or dep.get("update-type", "")
               dt = dep.get("dependencyType") or dep.get("dependency-type", "")
@@ -76,7 +83,7 @@ jobs:
               if ut == "version-update:semver-patch":
                   return True
               if ut == "version-update:semver-minor" and (
-                  "development" in dt or eco in {"github_actions", "github-actions"}
+                  is_dev_dep(dt) or eco in {"github_actions", "github-actions"}
               ):
                   return True
               return False
@@ -92,7 +99,7 @@ jobs:
               eligible = update_type == "version-update:semver-patch" or (
                   update_type == "version-update:semver-minor"
                   and (
-                      "development" in dependency_type
+                      is_dev_dep(dependency_type)
                       or ecosystem in {"github_actions", "github-actions"}
                   )
               )
