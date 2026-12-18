@@ -1,9 +1,10 @@
-name: Watch upstream peers (TS 7, JSDOM)
+name: Watch upstream peers (TS 7, JSDOM, Stryker)
 
-# We pin typescript to 6.0.x (typescript-eslint peers TS <6.1.0) and monitor jsdom
-# for native WebStorage support on Node 25+ (tracked in #531).
+# We pin typescript to 6.0.x (typescript-eslint peers TS <6.1.0), monitor jsdom
+# for native WebStorage support on Node 25+ (tracked in #531), and watch
+# @stryker-mutator/core for minimatch >= 11.0.8 support (tracked in #773).
 # This weekly job checks whether those upstream blockers have resolved and comments
-# on the respective tracking issues (#492 and #531) once.
+# on the respective tracking issues (#492, #531, and #773) once.
 
 on:
   schedule:
@@ -61,6 +62,16 @@ jobs:
           if [ -n "$jsdom_ver" ] && npx --yes semver -r ">31.3.0" "$jsdom_ver" >/dev/null 2>&1; then
             notify '531' '<!-- watch:jsdom-webstorage-post-3130 -->' \
               "✅ **jsdom** has published \`v$jsdom_ver\` (>31.3.0). Check release notes to see if Node 25+ uninitialized globalThis.localStorage is supported so the WebStorage polyfill can be retired (#531)."
+          fi
+
+          stryker_ver=$(npm view "@stryker-mutator/core@latest" version 2>/dev/null || true)
+          stryker_minimatch=$(npm view "@stryker-mutator/core@latest" "dependencies.minimatch" 2>/dev/null || true)
+          echo "@stryker-mutator/core latest -> $stryker_ver (minimatch: ${stryker_minimatch:-none})"
+          if [[ -n "$stryker_ver" ]] && npx --yes semver -r ">10.1.1" "$stryker_ver" >/dev/null 2>&1; then
+            if [[ -z "$stryker_minimatch" ]] || npx --yes semver -r "$stryker_minimatch" "11.0.8" >/dev/null 2>&1; then
+              notify '773' '<!-- watch:stryker-minimatch-1108 -->' \
+                "✅ **@stryker-mutator/core** has published \`v$stryker_ver\` (minimatch: \`${stryker_minimatch:-removed}\`), which unblocks \`minimatch >= 11.0.8\`. Update devDependencies and verify the \`minimatch\` Dependabot alerts resolve (#773)."
+            fi
           fi
 
           echo "Done."
