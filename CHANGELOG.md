@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.50.1](https://github.com/wishboards/wishboard/compare/wishboard-v1.50.0...wishboard-v1.50.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** update ws and semver, watch @stryker-mutator/core for minimatch ([#773](https://github.com/wishboards/wishboard/issues/773)) ([#774](https://github.com/wishboards/wishboard/issues/774)) ([6fc542e](https://github.com/wishboards/wishboard/commit/6fc542ee52094e4fefb7b17d336042cd587388c7))
+
 ## [1.50.0](https://github.com/wishboards/wishboard/compare/wishboard-v1.49.0...wishboard-v1.50.0) (2026-12-18)
 
 
