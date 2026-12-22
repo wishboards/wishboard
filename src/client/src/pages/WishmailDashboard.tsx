@@ -249,7 +249,7 @@ export default function WishmailDashboard() {
       style={{
         padding: '20px',
         borderRadius: '16px',
-        border: `1px solid ${mail.read ? 'var(--wb-border-subtle, #e2e8f0)' : 'var(--wb-accent, #bfdbfe)'}`,
+        border: `1px solid ${mail.read ? 'var(--wb-border-subtle, #e2e8f0)' : 'var(--wb-accent-primary, #bfdbfe)'}`,
         background: mail.read
           ? 'var(--wb-bg-surface, #f8fafc)'
           : 'var(--wb-bg-surface-elevated, #eff6ff)',
@@ -296,9 +296,9 @@ export default function WishmailDashboard() {
               fontSize: '0.85rem',
               minHeight: 'auto',
               borderRadius: '99px',
-              background: '#fee2e2',
-              color: '#b91c1c',
-              border: '1px solid #fecaca',
+              background: 'var(--wb-danger-bg, #fee2e2)',
+              color: 'var(--wb-danger, #b91c1c)',
+              border: '1px solid var(--wb-danger, #fecaca)',
             }}
           >
             Delete
@@ -366,7 +366,7 @@ export default function WishmailDashboard() {
                   <span>
                     <strong>{c.type}:</strong>{' '}
                     {href ? (
-                      <a href={href} style={{ color: 'var(--wb-accent, #2563eb)' }}>
+                      <a href={href} style={{ color: 'var(--wb-accent-primary, #2563eb)' }}>
                         {c.value}
                       </a>
                     ) : (
@@ -471,7 +471,7 @@ export default function WishmailDashboard() {
                           marginLeft: '8px',
                           fontSize: '0.8rem',
                           fontWeight: 600,
-                          color: 'var(--wb-accent, #2563eb)',
+                          color: 'var(--wb-accent-primary, #2563eb)',
                         }}
                       >
                         ({group.unread_count} unread)

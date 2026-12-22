@@ -390,7 +390,13 @@ export default function SearchPage() {
               ✨ Semantic Search (AI)
             </label>
             <InfoToggle>
-              <p style={{ margin: 0, fontSize: '0.9rem', color: '#556275' }}>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '0.9rem',
+                  color: 'var(--wb-text-secondary, #556275)',
+                }}
+              >
                 Matches wishes by meaning rather than exact keywords using AI embeddings. Even when
                 unchecked, empty keyword searches will automatically check for AI semantic matches.
               </p>
@@ -418,7 +424,13 @@ export default function SearchPage() {
               Filter results by my profile attributes
             </label>
             <InfoToggle>
-              <p style={{ margin: 0, fontSize: '0.9rem', color: '#556275' }}>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '0.9rem',
+                  color: 'var(--wb-text-secondary, #556275)',
+                }}
+              >
                 When checked, only wishes compatible with your saved gender, orientations, and roles
                 will be displayed.
               </p>
@@ -459,7 +471,13 @@ export default function SearchPage() {
                 <div className="label-with-info" style={{ marginBottom: '8px' }}>
                   <span style={{ fontWeight: 'bold' }}>Your Attributes</span>
                   <InfoToggle>
-                    <p style={{ margin: 0, fontSize: '0.9rem', color: '#556275' }}>
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: '0.9rem',
+                        color: 'var(--wb-text-secondary, #556275)',
+                      }}
+                    >
                       Select or type attributes to filter compatible wishes. Commas separate
                       multiple options.
                     </p>

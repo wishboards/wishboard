@@ -6,7 +6,7 @@ export default function AboutPage() {
     <section>
       <h1>About Wishboard</h1>
       <p>{WISHBOARD_COPY.description}</p>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>
+      <p style={{ color: 'var(--wb-text-muted, #64748b)', fontSize: '0.9rem' }}>
         Version: {import.meta.env.VITE_APP_VERSION || 'dev'}
       </p>
 

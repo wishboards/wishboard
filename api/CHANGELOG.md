@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/wishboards/wishboard/compare/api-v1.11.0...api-v1.12.0) (2026-12-18)
+
+
+### Features
+
+* **governance:** add organic rule proposals and Convert to Rule action ([#766](https://github.com/wishboards/wishboard/issues/766)) ([b71b378](https://github.com/wishboards/wishboard/commit/b71b378d99412656fe1da1122130358bd807ca41))
+
 ## [1.11.0](https://github.com/wishboards/wishboard/compare/api-v1.10.0...api-v1.11.0) (2026-12-15)
 
 

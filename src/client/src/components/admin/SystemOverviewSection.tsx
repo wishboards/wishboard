@@ -76,12 +76,20 @@ export default function SystemOverviewSection({
         )}
 
         {isServerlessMode === null && (
-          <p style={{ color: '#6b7280', fontSize: '13px' }}>Detecting deployment mode…</p>
+          <p style={{ color: 'var(--wb-text-muted, #6b7280)', fontSize: '13px' }}>
+            Detecting deployment mode…
+          </p>
         )}
 
         {isServerlessMode === true && (
           <>
-            <p style={{ marginBottom: '16px', color: '#9ca3af', fontSize: '13px' }}>
+            <p
+              style={{
+                marginBottom: '16px',
+                color: 'var(--wb-text-secondary, #9ca3af)',
+                fontSize: '13px',
+              }}
+            >
               Live CloudWatch metrics from your AWS serverless deployment — Lambda, API Gateway, and
               CloudFront.
             </p>
@@ -91,7 +99,13 @@ export default function SystemOverviewSection({
 
         {isServerlessMode === false && (
           <>
-            <p style={{ marginBottom: '16px', color: '#9ca3af', fontSize: '13px' }}>
+            <p
+              style={{
+                marginBottom: '16px',
+                color: 'var(--wb-text-secondary, #9ca3af)',
+                fontSize: '13px',
+              }}
+            >
               Live in-process metrics — CPU, memory, and HTTP traffic.
             </p>
             <LocalMetricsDashboard authHeader={authHeader} />

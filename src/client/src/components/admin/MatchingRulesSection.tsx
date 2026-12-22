@@ -47,17 +47,27 @@ function MatchingRulesTable({
       style={{
         overflowX: 'auto',
         marginBottom: '24px',
-        background: '#1c1c1c',
+        background: 'var(--wb-bg-surface, #1c1c1c)',
         borderRadius: '8px',
-        border: '1px solid #333',
+        border: '1px solid var(--wb-border-subtle, #333)',
       }}
     >
       <table
         className="responsive-table"
-        style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', color: '#e0e0e0' }}
+        style={{
+          width: '100%',
+          borderCollapse: 'collapse',
+          textAlign: 'left',
+          color: 'var(--wb-text-primary, #e0e0e0)',
+        }}
       >
         <thead>
-          <tr style={{ borderBottom: '1px solid #444', backgroundColor: '#2a2a2a' }}>
+          <tr
+            style={{
+              borderBottom: '1px solid var(--wb-border-strong, #444)',
+              backgroundColor: 'var(--wb-bg-surface-elevated, #2a2a2a)',
+            }}
+          >
             <th style={{ cursor: 'pointer' }} onClick={() => handleRuleSort('rule_type')}>
               Type {getSortIcon(ruleSort, 'rule_type')}
             </th>
@@ -75,7 +85,7 @@ function MatchingRulesTable({
         </thead>
         <tbody>
           {filteredRules.map((rule) => (
-            <tr key={rule.id} style={{ borderBottom: '1px solid #333' }}>
+            <tr key={rule.id} style={{ borderBottom: '1px solid var(--wb-border-subtle, #333)' }}>
               <td data-label="Type">
                 <strong>{rule.rule_type}</strong>
               </td>
@@ -86,7 +96,7 @@ function MatchingRulesTable({
                 {rule.context_attribute ? (
                   `${rule.context_attribute} = ${rule.context_value}`
                 ) : (
-                  <span style={{ color: '#777' }}>-</span>
+                  <span style={{ color: 'var(--wb-text-muted, #777)' }}>-</span>
                 )}
               </td>
               <td data-label="Target">
@@ -119,7 +129,14 @@ function MatchingRulesTable({
           ))}
           {filteredRules.length === 0 && (
             <tr>
-              <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: '#888' }}>
+              <td
+                colSpan={5}
+                style={{
+                  padding: '24px',
+                  textAlign: 'center',
+                  color: 'var(--wb-text-muted, #888)',
+                }}
+              >
                 No matching rules found.
               </td>
             </tr>
@@ -150,7 +167,10 @@ function MatchingRuleForm({
       id="rule-form"
       className="form-card"
       onSubmit={saveRule}
-      style={{ marginTop: '24px', border: editingRuleId ? '2px solid #555' : 'none' }}
+      style={{
+        marginTop: '24px',
+        border: editingRuleId ? '2px solid var(--wb-border-strong, #555)' : 'none',
+      }}
     >
       <h3>{editingRuleId ? 'Edit Rule' : 'Add New Rule'}</h3>
       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
