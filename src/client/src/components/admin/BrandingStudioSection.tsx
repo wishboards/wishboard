@@ -112,11 +112,13 @@ function ImageDropzone({
         style={{
           border: isDragOver
             ? '2px dashed var(--wb-accent-primary, #f59e0b)'
-            : '2px dashed #475569',
+            : '2px dashed var(--wb-border-strong, #475569)',
           borderRadius: '12px',
           padding: '16px',
           textAlign: 'center',
-          backgroundColor: isDragOver ? 'rgba(245, 158, 11, 0.08)' : 'rgba(15, 23, 42, 0.4)',
+          backgroundColor: isDragOver
+            ? 'var(--wb-accent-subtle, rgba(245, 158, 11, 0.08))'
+            : 'var(--wb-bg-surface, rgba(15, 23, 42, 0.4))',
           transition: 'border-color 0.2s, background-color 0.2s',
         }}
         aria-label={`Upload ${label}`}
@@ -149,7 +151,7 @@ function ImageDropzone({
                 maxWidth: '100%',
                 objectFit: 'contain',
                 borderRadius: '6px',
-                border: '1px solid #334155',
+                border: '1px solid var(--wb-border-subtle, #334155)',
               }}
             />
             <div
@@ -191,12 +193,20 @@ function ImageDropzone({
             }}
           >
             <div style={{ fontSize: '1.8rem', marginBottom: '4px' }}>📁</div>
-            <p style={{ margin: 0, fontSize: '0.85rem', color: '#94a3b8' }}>
+            <p
+              style={{
+                margin: 0,
+                fontSize: '0.85rem',
+                color: 'var(--wb-text-secondary, #94a3b8)',
+              }}
+            >
               {uploading
                 ? 'Uploading...'
                 : 'Drag & drop raster image (PNG, JPG, WebP) or click to browse'}
             </p>
-            <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Max 5MB • SVGs prohibited</span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--wb-text-muted, #64748b)' }}>
+              Max 5MB • SVGs prohibited
+            </span>
           </button>
         )}
       </div>
@@ -217,19 +227,26 @@ function LivePreview({ branding }: Readonly<LivePreviewProps>) {
         marginTop: '24px',
         padding: '20px',
         borderRadius: '16px',
-        border: '1px solid #334155',
-        backgroundColor: '#0b1120',
+        border: '1px solid var(--wb-border-subtle, #334155)',
+        backgroundColor: 'var(--wb-bg-surface, #0b1120)',
       }}
       aria-label="Live Branding Preview"
     >
-      <h3 style={{ marginTop: 0, marginBottom: '16px', fontSize: '1.1rem', color: '#f8fafc' }}>
+      <h3
+        style={{
+          marginTop: 0,
+          marginBottom: '16px',
+          fontSize: '1.1rem',
+          color: 'var(--wb-text-primary, #f8fafc)',
+        }}
+      >
         Live Interactive Preview
       </h3>
       <div
         style={{
           borderRadius: '12px',
           overflow: 'hidden',
-          border: '1px solid #1e293b',
+          border: '1px solid var(--wb-border-subtle, #1e293b)',
           boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
         }}
       >
@@ -627,7 +644,13 @@ export default function BrandingStudioSection({
 
   if (loading) {
     return (
-      <div style={{ padding: '24px', textAlign: 'center', color: '#94a3b8' }}>
+      <div
+        style={{
+          padding: '24px',
+          textAlign: 'center',
+          color: 'var(--wb-text-secondary, #94a3b8)',
+        }}
+      >
         Loading branding studio...
       </div>
     );
@@ -636,7 +659,7 @@ export default function BrandingStudioSection({
   return (
     <section>
       <h2>Event-Host Branding Studio</h2>
-      <p style={{ color: '#94a3b8', marginBottom: '20px' }}>
+      <p style={{ color: 'var(--wb-text-secondary, #94a3b8)', marginBottom: '20px' }}>
         Customize visual themes, logos, colors, and textures for your event installation. Changes
         update all connected kiosk and attendee screens in real time.
       </p>
@@ -648,10 +671,10 @@ export default function BrandingStudioSection({
             className="contrast-warning-banner"
             style={{
               padding: '12px 16px',
-              backgroundColor: 'rgba(234, 179, 8, 0.15)',
-              border: '1px solid #eab308',
+              backgroundColor: 'var(--wb-accent-subtle, rgba(234, 179, 8, 0.15))',
+              border: '1px solid var(--wb-accent-primary, #eab308)',
               borderRadius: '8px',
-              color: '#fef08a',
+              color: 'var(--wb-text-primary, #fef08a)',
               marginBottom: '20px',
             }}
           >
@@ -859,7 +882,7 @@ export default function BrandingStudioSection({
             className="secondary-button"
             onClick={() => setShowResetConfirm(true)}
             disabled={saving}
-            style={{ color: '#ef4444' }}
+            style={{ color: 'var(--wb-danger, #ef4444)' }}
           >
             Reset to Defaults
           </button>

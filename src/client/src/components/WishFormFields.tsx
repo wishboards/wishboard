@@ -33,7 +33,7 @@ export default function WishFormFields({
   const isAtLimit = charCount >= MAX_WISH_LENGTH;
   const isNearLimit = charCount >= NEAR_LIMIT_THRESHOLD;
   const counterColor = isAtLimit
-    ? '#b91717'
+    ? 'var(--wb-danger, #b91717)'
     : isNearLimit
       ? 'var(--wb-text-warning, #d97706)'
       : 'var(--wb-text-muted, #94a3b8)';
@@ -77,7 +77,7 @@ export default function WishFormFields({
 
         {isOverflowing && (
           <div className="label-with-info" style={{ margin: 0 }}>
-            <strong style={{ color: '#b91717', fontSize: '0.9rem', margin: 0 }}>
+            <strong style={{ color: 'var(--wb-danger, #b91717)', fontSize: '0.9rem', margin: 0 }}>
               Text Overflowing
             </strong>
             <InfoToggle>

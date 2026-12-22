@@ -38,6 +38,8 @@ jobs:
         run: npm run format:check
       - name: Check for OpenAPI spec drift
         run: npm run api:spec:check
+      - name: Check E2E test-seed budget
+        run: npm run test:e2e:budget
       - name: Fetch base branch for OpenAPI diff
         if: github.event_name == 'pull_request'
         id: check-base
@@ -90,6 +92,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Build
         run: npm run build --if-present
+      - name: Check client bundle payload budget
+        run: npm run build:budget
       - name: Test and Coverage
         run: |
           echo "## Unit Tests & Coverage" >> $GITHUB_STEP_SUMMARY

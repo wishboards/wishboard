@@ -29,9 +29,9 @@ export default function AiSuggestionBadge({
         fontSize: '0.8rem',
         fontWeight: 600,
         borderRadius: '9999px',
-        border: '1px solid #8b5cf6',
-        backgroundColor: 'rgba(139, 92, 246, 0.1)',
-        color: '#6d28d9',
+        border: '1px solid var(--wb-accent-primary, #8b5cf6)',
+        backgroundColor: 'var(--wb-accent-subtle, rgba(139, 92, 246, 0.1))',
+        color: 'var(--wb-accent-hover, #6d28d9)',
         cursor: 'pointer',
         transition: 'all 0.15s ease',
         ...style,
@@ -53,8 +53,8 @@ export default function AiSuggestionBadge({
           height: '18px',
           padding: '0 5px',
           borderRadius: '9999px',
-          backgroundColor: '#8b5cf6',
-          color: '#ffffff',
+          backgroundColor: 'var(--wb-accent-primary, #8b5cf6)',
+          color: 'var(--wb-accent-contrast, #ffffff)',
           fontSize: '0.75rem',
         }}
       >

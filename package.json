@@ -1,6 +1,6 @@
 {
   "name": "wishboard",
-  "version": "1.49.0",
+  "version": "1.50.0",
   "private": true,
   "repository": {
     "type": "git",
@@ -15,6 +15,7 @@
     "dev": "concurrently \"vite\" \"node --watch ./src/server/index.js\"",
     "prebuild": "node ./src/cli/wishboard.js build download-fonts",
     "build": "vite build",
+    "build:budget": "node ./scripts/check-bundle-budget.js",
     "build:cli": "esbuild src/cli/wishboard.js --bundle --platform=node --format=esm --outfile=dist/wishboard.js",
     "storybook": "storybook dev -p 6006",
     "build:storybook": "storybook build -o storybook-static",
@@ -30,6 +31,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "test:e2e:budget": "node ./scripts/check-e2e-seed-budget.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "type-check": "tsc -p tsconfig.build.json --noEmit",

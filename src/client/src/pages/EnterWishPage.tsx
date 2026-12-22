@@ -730,7 +730,7 @@ export default function EnterWishPage() {
                     <p
                       style={{
                         fontSize: '0.85rem',
-                        color: '#64748b',
+                        color: 'var(--wb-text-muted, #64748b)',
                         marginTop: '8px',
                         textAlign: 'center',
                       }}
@@ -840,8 +840,8 @@ export default function EnterWishPage() {
                   padding: '12px 16px',
                   maxWidth: '520px',
                   borderRadius: '8px',
-                  border: '1px solid #f59e0b',
-                  background: 'rgba(245, 158, 11, 0.14)',
+                  border: '1px solid var(--wb-accent-primary, #f59e0b)',
+                  background: 'var(--wb-accent-subtle, rgba(245, 158, 11, 0.14))',
                   textAlign: 'left',
                   fontSize: '0.92rem',
                 }}
@@ -906,7 +906,7 @@ export default function EnterWishPage() {
                   Click here or bookmark this link to manage your wish later
                 </a>
               </p>
-              <p style={{ fontSize: '0.9em', color: '#475569' }}>
+              <p style={{ fontSize: '0.9em', color: 'var(--wb-text-secondary, #475569)' }}>
                 Or scan the QR code with your phone to save it!
               </p>
             </>

@@ -17,7 +17,7 @@ export default function ConfirmDeleteAccountModal({
     <div className="kiosk-modal-backdrop" style={{ zIndex: 100000 }}>
       <div className="kiosk-modal" style={{ maxWidth: '500px' }}>
         <h2>Delete Account Confirmation</h2>
-        <p style={{ color: '#e53e3e', fontWeight: 'bold' }}>
+        <p style={{ color: 'var(--wb-danger, #e53e3e)', fontWeight: 'bold' }}>
           This action is permanent and cannot be undone.
         </p>
         <p>
@@ -44,7 +44,11 @@ export default function ConfirmDeleteAccountModal({
           <button
             type="button"
             className="button"
-            style={{ background: '#e53e3e', color: 'white', borderColor: '#e53e3e' }}
+            style={{
+              background: 'var(--wb-danger, #e53e3e)',
+              color: 'var(--wb-accent-contrast, #ffffff)',
+              borderColor: 'var(--wb-danger, #e53e3e)',
+            }}
             onClick={onConfirm}
           >
             Yes, Delete Account

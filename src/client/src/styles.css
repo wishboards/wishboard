@@ -1850,7 +1850,7 @@ table.responsive-table td {
   }
 
   .mobile-tab-button.active {
-    color: var(--wb-accent, #1a73e8);
+    color: var(--wb-accent-primary, #1a73e8);
   }
 
   .mobile-tab-button.active .mobile-tab-icon {

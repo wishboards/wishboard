@@ -97,7 +97,7 @@ export default function ContactEditor({
               minHeight: '40px',
               padding: '0 12px',
               background: 'var(--wb-danger, #ef4444)',
-              color: '#ffffff',
+              color: 'var(--wb-accent-contrast, #ffffff)',
               border: 'none',
               borderRadius: '8px',
               cursor: 'pointer',

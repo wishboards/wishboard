@@ -72,7 +72,7 @@ export default function AdminPage() {
             style={{
               width: sidebarExpanded ? '200px' : '60px',
               transition: 'width 0.2s',
-              borderRight: '1px solid #333',
+              borderRight: '1px solid var(--wb-border-subtle, #333)',
               paddingRight: '12px',
             }}
           >
