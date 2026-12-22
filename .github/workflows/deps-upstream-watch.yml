@@ -1,9 +1,10 @@
-name: Watch upstream peers (TS 7, JSDOM)
+name: Watch upstream peers (TS 7, JSDOM, svgo)
 
-# We pin typescript to 6.0.x (typescript-eslint peers TS <6.1.0) and monitor jsdom
-# for native WebStorage support on Node 25+ (tracked in #531).
+# We pin typescript to 6.0.x (typescript-eslint peers TS <6.1.0), monitor jsdom
+# for native WebStorage support on Node 25+ (tracked in #531), and watch svgo
+# for css-what >= 8.1.0 support in docs/ (tracked in #771).
 # This weekly job checks whether those upstream blockers have resolved and comments
-# on the respective tracking issues (#492 and #531) once.
+# on the respective tracking issues (#492, #531, and #771) once.
 
 on:
   schedule:
@@ -61,6 +62,16 @@ jobs:
           if [ -n "$jsdom_ver" ] && npx --yes semver -r ">31.3.0" "$jsdom_ver" >/dev/null 2>&1; then
             notify '531' '<!-- watch:jsdom-webstorage-post-3130 -->' \
               "✅ **jsdom** has published \`v$jsdom_ver\` (>31.3.0). Check release notes to see if Node 25+ uninitialized globalThis.localStorage is supported so the WebStorage polyfill can be retired (#531)."
+          fi
+
+          svgo_ver=$(npm view "svgo@latest" version 2>/dev/null || true)
+          svgo_css_what=$(npm view "svgo@latest" "dependencies.css-what" 2>/dev/null || true)
+          echo "svgo latest -> $svgo_ver (css-what: ${svgo_css_what:-none})"
+          if [[ -n "$svgo_ver" ]] && npx --yes semver -r ">4.1.0" "$svgo_ver" >/dev/null 2>&1; then
+            if [[ -z "$svgo_css_what" ]] || npx --yes semver -r "$svgo_css_what" "8.1.0" >/dev/null 2>&1; then
+              notify '771' '<!-- watch:svgo-css-what-810 -->' \
+                "✅ **svgo** has published \`v$svgo_ver\` (css-what: \`${svgo_css_what:-removed}\`), which unblocks \`css-what >= 8.1.0\` in \`docs/\`. Update \`docs/\` dependencies and verify the \`css-what\` Dependabot alerts resolve (#771)."
+            fi
           fi
 
           echo "Done."
