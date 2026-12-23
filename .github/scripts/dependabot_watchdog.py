@@ -2,7 +2,8 @@
 """Dependabot watchdog: surface PRs that automation cannot finish.
 
 Classifies every open Dependabot PR and maintains a single tracking issue
-(assigned to the repo owner) listing the ones needing a human:
+(assigned to the configured human, when assignable) listing the
+ones needing a human:
 
   - excluded-by-policy : labelled `needs-human-review` by the automerge
                          workflow (production minor, major, Docker bump)
@@ -143,9 +144,19 @@ def main():
         create = ["issue", "create", "-R", args.repo, "--title", TITLE,
                   "--label", LABEL, "--body-file", "-"]
         if args.assignee:
-            create += ["--assignee", args.assignee]
+            try:
+                url = gh(*create, "--assignee", args.assignee,
+                         input_text=body).strip()
+                print(f"created tracking issue {url}")
+                return
+            except RuntimeError as exc:
+                # An unassignable assignee (e.g. an organization login:
+                # GitHub only assigns users and bots) must never kill the
+                # alert itself. Fall through and create it unassigned.
+                print(f"warning: could not assign to {args.assignee!r} "
+                      f"({exc}); creating unassigned", file=sys.stderr)
         url = gh(*create, input_text=body).strip()
-        print(f"created tracking issue {url}")
+        print(f"created tracking issue {url} (unassigned)")
         return
 
     old_fingerprint = ""
