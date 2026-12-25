@@ -25,6 +25,13 @@ updates:
       storybook:
         patterns: ['storybook', '@storybook/*', 'eslint-plugin-storybook']
         update-types: ['major', 'minor', 'patch']
+      # AWS SDK clients release in lockstep several times a week; group
+      # them so one SDK release is one human-reviewed PR, not one per
+      # client package. No auto-merge exception: production minors and
+      # majors still wait for a human.
+      aws-sdk:
+        patterns: ['@aws-sdk/*']
+        update-types: ['major', 'minor', 'patch']
       dev-dependencies:
         dependency-type: 'development'
         update-types: ['minor', 'patch']
