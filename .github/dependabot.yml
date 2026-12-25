@@ -42,6 +42,11 @@ updates:
     ignore:
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
+      # Hold jsdom <31.3 until Vitest ships the jsdom 31.3 Blob fix
+      # (vitest-dev/vitest#12353, merged 2026-12-21, unreleased as of
+      # Vitest 5.1.2); tracked in #795.
+      - dependency-name: 'jsdom'
+        versions: ['>=31.3.0']
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
