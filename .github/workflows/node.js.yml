@@ -52,7 +52,7 @@ jobs:
           fi
       - name: Check for breaking API changes
         if: github.event_name == 'pull_request' && steps.check-base.outputs.has_base == 'true'
-        uses: oasdiff/oasdiff-action/breaking@df67b70d103a126bd04891f9cbe153c9b960fdc6 # v0
+        uses: oasdiff/oasdiff-action/breaking@3fe3c9d05cf99c7b9e85983096bba7cfada9d1d9 # v0
         with:
           base: 'origin/${{ github.base_ref }}:api/openapi.json'
           revision: 'HEAD:api/openapi.json'
