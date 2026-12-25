@@ -50,7 +50,7 @@
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^9.1.0",
-    "@aws-sdk/client-apigatewaymanagementapi": "^3.1186.0",
+    "@aws-sdk/client-apigatewaymanagementapi": "^3.1193.0",
     "@aws-sdk/client-cloudwatch": "3.1186.0",
     "@aws-sdk/client-cloudwatch-logs": "^3.1186.0",
     "@aws-sdk/client-s3": "^3.1186.0",
