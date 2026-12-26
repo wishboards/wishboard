@@ -178,7 +178,18 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}-
             ${{ runner.os }}-playwright-
+      # Exact cache hit = same OS, Playwright version, and project as a
+      # prior green run; for chromium/firefox the runner image already
+      # carries the system libraries, so skip the apt pass (mirror
+      # tail-risk: 456s on 2026-12-25 vs ~40s typical). WebKit's
+      # libraries are NOT on the image (launch fails without them,
+      # verified 2026-12-25), and partial restores / version bumps
+      # keep the full --with-deps path.
+      - name: Install Playwright Browsers (cache hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true' && matrix.project != 'webkit'
+        run: npx --no-install playwright install ${{ matrix.project }}
       - name: Install Playwright Browsers & System Deps
+        if: steps.playwright-cache.outputs.cache-hit != 'true' || matrix.project == 'webkit'
         run: npx --no-install playwright install ${{ matrix.project }} --with-deps
       - name: Run Playwright E2E Smoke Tests (${{ matrix.project }} ${{ matrix.shard }})
         run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}
