@@ -90,6 +90,13 @@ jobs:
           restore-keys: ${{ runner.os }}-sonar
       - name: Install dependencies
         run: npm ci --ignore-scripts
+      # Font download falls back to this cached copy instead of
+      # hard-failing the job when raw.githubusercontent.com 503s.
+      - name: Cache fallback fonts
+        uses: actions/cache@v6
+        with:
+          path: src/client/public/fonts
+          key: ${{ runner.os }}-fallback-fonts-v1
       - name: Build
         run: npm run build --if-present
       - name: Check client bundle payload budget
@@ -152,6 +159,11 @@ jobs:
           cache: 'npm'
       - name: Install dependencies
         run: npm ci --ignore-scripts
+      - name: Cache fallback fonts
+        uses: actions/cache@v6
+        with:
+          path: src/client/public/fonts
+          key: ${{ runner.os }}-fallback-fonts-v1
       - name: Prepare profile assets & Build
         run: node src/cli/wishboard.js build prepare-profile && npm run build --if-present
       - name: Get Playwright Version

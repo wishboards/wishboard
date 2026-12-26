@@ -55,6 +55,26 @@ export function downloadFile(url, destPath, redirectCount = 0) {
   });
 }
 
+// raw.githubusercontent.com intermittently returns 503 (three CI jobs
+// killed 2026-12-25); retry with exponential backoff before falling
+// back to any cached copy.
+export async function downloadFileWithRetry(url, destPath, opts = {}) {
+  const attempts = opts.attempts ?? 4;
+  const baseDelayMs = opts.retryDelayMs ?? 1000;
+  let lastErr;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      return await downloadFile(url, destPath);
+    } catch (err) {
+      lastErr = err;
+      if (attempt < attempts) {
+        await new Promise((resolve) => setTimeout(resolve, baseDelayMs * 2 ** (attempt - 1)));
+      }
+    }
+  }
+  throw lastErr;
+}
+
 import { getEventProfile } from '../commandUtils.js';
 
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -109,7 +129,7 @@ export async function downloadFonts(opts = {}) {
   for (const font of FONTS) {
     const destPath = path.join(targetDir, font.dest);
     try {
-      await downloadFile(font.url, destPath); // NOSONAR
+      await downloadFileWithRetry(font.url, destPath, opts); // NOSONAR
       console.log(`Successfully downloaded/updated ${font.dest}`);
     } catch (err) {
       console.warn(`Could not update ${font.dest} from Google APIs: ${err.message}`);

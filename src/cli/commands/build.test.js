@@ -34,7 +34,7 @@ vi.mock('https', () => {
   };
 });
 
-import { downloadFile, downloadFonts, FONTS, targetDir } from './build.js';
+import { downloadFile, downloadFileWithRetry, downloadFonts, FONTS, targetDir } from './build.js';
 
 describe('download-fonts', () => {
   let mockWriteStream;
@@ -135,6 +135,28 @@ describe('download-fonts', () => {
   });
 
   describe('main', () => {
+    it('retries transient download failures with backoff', async () => {
+      let calls = 0;
+      https.get.mockImplementation((_url, cb) => {
+        calls += 1;
+        if (calls < 3) {
+          const req = new EventEmitter();
+          setTimeout(() => req.emit('error', new Error('Failed to download: Status 503')), 1);
+          return req;
+        }
+        const mockResponse = new EventEmitter();
+        mockResponse.statusCode = 200;
+        mockResponse.pipe = vi.fn();
+        cb(mockResponse);
+        setTimeout(() => mockWriteStream.emit('finish'), 1);
+        return new EventEmitter();
+      });
+
+      await downloadFileWithRetry('https://example.com/font.ttf', 'test.ttf', { retryDelayMs: 1 });
+
+      expect(calls).toBe(3);
+    });
+
     it('downloads all fonts when offline fallback is not needed', async () => {
       const mockResponse = new EventEmitter();
       mockResponse.statusCode = 200;
@@ -180,7 +202,7 @@ describe('download-fonts', () => {
       const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
-      await downloadFonts();
+      await downloadFonts({ retryDelayMs: 1 });
 
       expect(consoleWarnSpy).toHaveBeenCalledTimes(FONTS.length);
       expect(consoleLogSpy).toHaveBeenCalledWith('Checking for font updates...');
@@ -203,7 +225,7 @@ describe('download-fonts', () => {
       const processExitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {});
       vi.spyOn(console, 'error').mockImplementation(() => {});
 
-      await downloadFonts();
+      await downloadFonts({ retryDelayMs: 1 });
 
       expect(processExitSpy).toHaveBeenCalledWith(1);
     });
