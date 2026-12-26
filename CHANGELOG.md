@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.50.2](https://github.com/wishboards/wishboard/compare/wishboard-v1.50.1...wishboard-v1.50.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **build:** retry emoji font download, cache fonts in CI ([#804](https://github.com/wishboards/wishboard/issues/804)) ([82b3883](https://github.com/wishboards/wishboard/commit/82b3883a71a2f9fd03996a102ef4e46382ae992f))
+* **deps-dev:** bump es-toolkit from 1.49.0 to 1.54.0 ([#776](https://github.com/wishboards/wishboard/issues/776)) ([be3f9db](https://github.com/wishboards/wishboard/commit/be3f9dbeaeed4c79100692a5f19224def1a99806))
+* **deps-dev:** bump the dev-dependencies group across 1 directory with 11 updates ([#801](https://github.com/wishboards/wishboard/issues/801)) ([169056c](https://github.com/wishboards/wishboard/commit/169056c53266273ccd6b55864296b4fd09f2688c))
+* **deps:** bump @asteasolutions/zod-to-openapi from 9.1.0 to 9.3.0 ([#791](https://github.com/wishboards/wishboard/issues/791)) ([f71342b](https://github.com/wishboards/wishboard/commit/f71342b27ef10bfe82e808c8da474235fec46f38))
+* **deps:** bump @aws-sdk/client-apigatewaymanagementapi ([#792](https://github.com/wishboards/wishboard/issues/792)) ([b4f0b28](https://github.com/wishboards/wishboard/commit/b4f0b2850afcc0d5e1fe2d7c60e776056481a7b5))
+* **deps:** bump @aws-sdk/client-cloudwatch from 3.1186.0 to 3.1194.0 ([#803](https://github.com/wishboards/wishboard/issues/803)) ([3722837](https://github.com/wishboards/wishboard/commit/3722837d647d26b1ea6b6457ed3379015b4ace8d))
+* **deps:** bump @aws-sdk/client-cloudwatch-logs ([#793](https://github.com/wishboards/wishboard/issues/793)) ([9fbd3b9](https://github.com/wishboards/wishboard/commit/9fbd3b9b0c32b6e1b1b0ba2d256d517ccd96b5f6))
+* **deps:** bump @aws-sdk/client-s3 from 3.1186.0 to 3.1194.0 ([#790](https://github.com/wishboards/wishboard/issues/790)) ([9f3a279](https://github.com/wishboards/wishboard/commit/9f3a279f01bcb1c13a3cdb8176139e2b445bb2c4))
+* **deps:** bump @aws-sdk/client-ssm from 3.1186.0 to 3.1194.0 ([#802](https://github.com/wishboards/wishboard/issues/802)) ([23dfbbd](https://github.com/wishboards/wishboard/commit/23dfbbd81241dd04250160dfd4a86e18aa4e3c48))
+* **deps:** bump astro from 7.4.14 to 7.5.2 in /docs ([#783](https://github.com/wishboards/wishboard/issues/783)) ([6e6917e](https://github.com/wishboards/wishboard/commit/6e6917ea9f4aab82567c656ec548a8f257634da0))
+* **deps:** bump postcss-selector-parser from 7.1.7 to 7.2.1 in /docs ([#778](https://github.com/wishboards/wishboard/issues/778)) ([52efd03](https://github.com/wishboards/wishboard/commit/52efd0379932467cb24d839d883ef84860b0974e))
+* **deps:** bump SonarSource/sonarqube-scan-action from 8.5.1 to 9.0.0 ([#786](https://github.com/wishboards/wishboard/issues/786)) ([6f4beba](https://github.com/wishboards/wishboard/commit/6f4beba10b870fb500fd7c67408463b28002131d))
+* **deps:** bump the actions-minor-and-patch group with 3 updates ([#784](https://github.com/wishboards/wishboard/issues/784)) ([90367a4](https://github.com/wishboards/wishboard/commit/90367a4e4b45e066ee4e75f581d624d05446bb4c))
+* **deps:** fix(deps): bump @astrojs/starlight from 0.43.3 to 0.43.4 in /docs in the production-patches group ([c537864](https://github.com/wishboards/wishboard/commit/c5378640dc1ca39e36b040e68ad1bfb13bc090c6))
+* **deps:** fix(deps): bump astro from 7.5.2 to 7.5.3 in /docs in the production-patches group ([824de60](https://github.com/wishboards/wishboard/commit/824de60ef71e4b9aab859e872fdd605251727ef1))
+* **deps:** fix(deps): bump the production-patches group with 2 updates ([91c4ee7](https://github.com/wishboards/wishboard/commit/91c4ee7dd5483e2251e9cf790ea0c043a21504aa))
+* **watchdog:** assign tracking issue via WATCHDOG_ASSIGNEE variable ([#779](https://github.com/wishboards/wishboard/issues/779)) ([8808072](https://github.com/wishboards/wishboard/commit/8808072bb07fe41ce0e85c79d7a9154330409c8d))
+
 ## [1.50.1](https://github.com/wishboards/wishboard/compare/wishboard-v1.50.0...wishboard-v1.50.1) (2026-12-22)
 
 
