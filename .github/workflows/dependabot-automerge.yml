@@ -76,9 +76,9 @@ jobs:
               return "development" in dt or (dt == "indirect" and is_dev_title)
 
 
-          # --- SHA -> version resolution for SHA-pinned Actions (Peter, 2026-12-28)
+          # --- SHA -> version for SHA-pinned Actions (Peter, 2026-12-28)
           # Reverse each SHA into its corresponding version, then apply the
-          # normal policy to the derived version change.
+          # normal policy to the derived change. Fail closed if unknown.
           def gh_api(path):
               req = urllib.request.Request(
                   "https://api.github.com/" + path,
@@ -87,51 +87,34 @@ jobs:
               with urllib.request.urlopen(req, timeout=20) as r:
                   return json.load(r)
 
-          def parse_version(tag):
-              m = re.fullmatch(r"v?(\d+)(?:\.(\d+))?(?:\.(\d+))?", tag)
-              if not m:
-                  return None
-              return tuple(int(x) if x is not None else 0 for x in m.groups())
+          def resolve_sha_major(action, sha):
+              """Major version a commit belongs to, or None.
 
-          def resolve_sha_version(action, sha):
-              """Corresponding version for a commit SHA in the action repo.
-
-              Exact tag match first; else the lowest version tag that
-              contains the commit (floating major tags like v3 move to the
-              tip, so the old SHA sits inside the v3 line); else the highest
-              version tag the commit descends from. None = unresolvable.
+              Exact version-tag match first (the common case: Dependabot
+              bumps to a tagged release). Else the lowest floating major
+              tag (v3) that contains the commit -- floating tags move to
+              the tip, so the old SHA sits inside its major line.
               """
               try:
-                  tags = []
-                  for page in (1, 2, 3):
-                      batch = gh_api(f"repos/{action}/tags?per_page=100&page={page}")
-                      tags += batch
-                      if len(batch) < 100:
-                          break
+                  tags = gh_api(f"repos/{action}/tags?per_page=100")
               except Exception:
                   return None
-              versioned = [(parse_version(t["name"]), t["commit"]["sha"])
-                           for t in tags if parse_version(t["name"])]
-              if not versioned:
-                  return None
-              for ver, tsha in versioned:
-                  if tsha == sha:
-                      return ver
-              containing, descended = [], []
-              for ver, tsha in versioned:
+              majors = {}
+              for t in tags:
+                  m = re.fullmatch(r"v?(\d+)(?:\.\d+){0,2}", t["name"])
+                  if not m:
+                      continue
+                  if t["commit"]["sha"] == sha:
+                      return int(m.group(1))
+                  if re.fullmatch(r"v?\d+", t["name"]):
+                      majors[int(m.group(1))] = t["commit"]["sha"]
+              for major in sorted(majors):
                   try:
-                      c = gh_api(f"repos/{action}/compare/{sha}...{tsha}")
+                      c = gh_api(f"repos/{action}/compare/{sha}...{majors[major]}")
                   except Exception:
                       continue
                   if c.get("status") in ("ahead", "identical"):
-                      containing.append(ver)  # tag contains the commit
-                  c = gh_api(f"repos/{action}/compare/{tsha}...{sha}")
-                  if c.get("status") in ("ahead", "identical"):
-                      descended.append(ver)  # commit descends from the tag
-              if containing:
-                  return min(containing)
-              if descended:
-                  return max(descended)
+                      return major
               return None
 
           def sha_bump_eligible(dep):
@@ -140,20 +123,16 @@ jobs:
               new = dep.get("newVersion") or dep.get("new-version", "")
               sha_re = r"[0-9a-f]{40}"
               if not (re.fullmatch(sha_re, prev or "") and re.fullmatch(sha_re, new or "")):
-                  # Fall back to the PR title: bump owner/repo from SHA to SHA
                   m = re.search(r"bump (\S+) from (" + sha_re + r") to (" + sha_re + r")", title)
                   if not m:
                       return False
                   name, prev, new = m.groups()
               if "/" not in name:
                   return False
-              old_ver = resolve_sha_version(name, prev)
-              new_ver = resolve_sha_version(name, new)
-              print(f"SHA resolution {name}: {prev[:12]} -> {old_ver}, {new[:12]} -> {new_ver}")
-              if old_ver is None or new_ver is None:
-                  return False  # fail closed
-              # Actions minors/patches auto-merge; a derived major does not.
-              return old_ver[0] == new_ver[0]
+              old_major = resolve_sha_major(name, prev)
+              new_major = resolve_sha_major(name, new)
+              print(f"SHA resolution {name}: {prev[:12]} -> v{old_major}, {new[:12]} -> v{new_major}")
+              return old_major is not None and old_major == new_major
 
           def dep_eligible(dep):
               ut = dep.get("updateType") or dep.get("update-type", "")
