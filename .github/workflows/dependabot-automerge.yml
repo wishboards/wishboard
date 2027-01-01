@@ -5,6 +5,10 @@ name: Dependabot Auto-Merge
 #   - Minor updates auto-merge for development dependencies and GitHub
 #     Actions; production minors get a human.
 #   - Major updates always get a human, regardless of age.
+#   - SHA-pinned Actions: fetch-metadata cannot classify the semver
+#     change, so the gate resolves each SHA to its corresponding
+#     version tag in the action's repo and applies the same rules
+#     to the derived change. Unresolvable SHAs fail closed.
 #   - Anything excluded by policy is labelled `needs-human-review` and
 #     explained in a comment; the daily watchdog workflow surfaces it in a
 #     tracking issue so it cannot stall silently.
@@ -46,9 +50,10 @@ jobs:
           ECOSYSTEM: ${{ steps.metadata.outputs.package-ecosystem }}
           UPDATED_JSON: ${{ steps.metadata.outputs.updated-dependencies-json }}
           PR_TITLE: ${{ github.event.pull_request.title }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 - <<'PY'
-          import json, os, re
+          import json, os, re, urllib.request
 
           update_type = os.environ.get("UPDATE_TYPE", "")
           dependency_type = os.environ.get("DEPENDENCY_TYPE", "")
@@ -70,6 +75,65 @@ jobs:
           def is_dev_dep(dt):
               return "development" in dt or (dt == "indirect" and is_dev_title)
 
+
+          # --- SHA -> version for SHA-pinned Actions (Peter, 2026-12-28)
+          # Reverse each SHA into its corresponding version, then apply the
+          # normal policy to the derived change. Fail closed if unknown.
+          def gh_api(path):
+              req = urllib.request.Request(
+                  "https://api.github.com/" + path,
+                  headers={"Authorization": "Bearer " + os.environ.get("GH_TOKEN", ""),
+                           "Accept": "application/vnd.github+json"})
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  return json.load(r)
+
+          def resolve_sha_major(action, sha):
+              """Major version a commit belongs to, or None.
+
+              Exact version-tag match first (the common case: Dependabot
+              bumps to a tagged release). Else the lowest floating major
+              tag (v3) that contains the commit -- floating tags move to
+              the tip, so the old SHA sits inside its major line.
+              """
+              try:
+                  tags = gh_api(f"repos/{action}/tags?per_page=100")
+              except Exception:
+                  return None
+              majors = {}
+              for t in tags:
+                  m = re.fullmatch(r"v?(\d+)(?:\.\d+){0,2}", t["name"])
+                  if not m:
+                      continue
+                  if t["commit"]["sha"] == sha:
+                      return int(m.group(1))
+                  if re.fullmatch(r"v?\d+", t["name"]):
+                      majors[int(m.group(1))] = t["commit"]["sha"]
+              for major in sorted(majors):
+                  try:
+                      c = gh_api(f"repos/{action}/compare/{sha}...{majors[major]}")
+                  except Exception:
+                      continue
+                  if c.get("status") in ("ahead", "identical"):
+                      return major
+              return None
+
+          def sha_bump_eligible(dep):
+              name = dep.get("dependencyName") or dep.get("dependency-name", "")
+              prev = dep.get("previousVersion") or dep.get("previous-version", "")
+              new = dep.get("newVersion") or dep.get("new-version", "")
+              sha_re = r"[0-9a-f]{40}"
+              if not (re.fullmatch(sha_re, prev or "") and re.fullmatch(sha_re, new or "")):
+                  m = re.search(r"bump (\S+) from (" + sha_re + r") to (" + sha_re + r")", title)
+                  if not m:
+                      return False
+                  name, prev, new = m.groups()
+              if "/" not in name:
+                  return False
+              old_major = resolve_sha_major(name, prev)
+              new_major = resolve_sha_major(name, new)
+              print(f"SHA resolution {name}: {prev[:12]} -> v{old_major}, {new[:12]} -> v{new_major}")
+              return old_major is not None and old_major == new_major
+
           def dep_eligible(dep):
               ut = dep.get("updateType") or dep.get("update-type", "")
               dt = dep.get("dependencyType") or dep.get("dependency-type", "")
@@ -86,6 +150,9 @@ jobs:
                   is_dev_dep(dt) or eco in {"github_actions", "github-actions"}
               ):
                   return True
+              if eco in {"github_actions", "github-actions"}:
+                  # SHA-pinned: classify by derived version change.
+                  return sha_bump_eligible(dep)
               return False
 
           if deps:
